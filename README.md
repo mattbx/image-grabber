@@ -60,7 +60,7 @@ npm run zip          # dist/image-grabber-<version>.zip
 ```
 
 The end-to-end test needs Playwright (`npm install --no-save playwright && npx playwright install chromium`).
-Point `CHROMIUM_PATH` at a full Chromium build if the default one can't load extensions.
+It runs Playwright's full Chromium; set `CHROMIUM_PATH` to use a different Chromium build.
 
 | File | Job |
 | --- | --- |

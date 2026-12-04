@@ -26,7 +26,8 @@ test.before(async () => {
   );
   context = await chromium.launchPersistentContext(userDir, {
     headless: true,
-    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+    // Extensions need full Chromium, not Playwright's default headless shell.
+    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chromium' }),
     args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
   });
   worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
