@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Fake forum</title>
+<style>
+  body { font-family: sans-serif; margin: 20px; }
+  .case { display: inline-block; position: relative; margin: 8px; vertical-align: top; }
+  .case img, .bg { width: 120px; height: 90px; display: block; }
+  .overlay { position: absolute; inset: 0; background: transparent; }
+  .bg { background: url("/img/bg.png") center/cover; }
+</style>
+</head>
+<body>
+  <!-- 1. plain image, no link -->
+  <span class="case"><img id="plain" src="/img/plain.png"></span>
+  <!-- 2. thumbnail linking straight to a full image -->
+  <span class="case"><a href="/img/full-direct.png"><img id="direct" src="/img/thumb-direct.png"></a></span>
+  <!-- 3. thumbnail linking to an image host page whose URL ends in .jpg (the pixhost case) -->
+  <span class="case"><a href="/show/7/photo.jpg" target="_blank"><img id="hostpage" src="/img/thumb-host.png"></a></span>
+  <!-- 4. forum attachment script that returns an image -->
+  <span class="case"><a href="/attachment.php?id=5"><img id="attach" src="/img/thumb-attach.png"></a></span>
+  <!-- 5. thumbnail linking to an ordinary page (profile/thread): keep the clicked image -->
+  <span class="case"><a href="/thread/9"><img id="thread" src="/img/avatar.png"></a></span>
+  <!-- 6. carousel: a transparent overlay sits on top of the picture -->
+  <span class="case"><img id="carousel" src="/img/slide.png"><div class="overlay" id="overlay"></div></span>
+  <!-- 7. srcset: pick the largest -->
+  <span class="case"><img id="srcset" src="/img/small.png" srcset="/img/small.png 320w, /img/large.png 1600w" sizes="120px"></span>
+  <!-- 8. CSS background image -->
+  <span class="case"><div class="bg" id="bg"></div></span>
+  <!-- 9. image host page with only og:image (needs the host to be in the list) -->
+  <span class="case"><a href="/og/3"><img id="og" src="/img/thumb-og.png"></a></span>
+  <!-- 10. lazy-loaded image with a full-size data attribute -->
+  <span class="case"><img id="lazy" src="/img/lazy-thumb.png" data-full="/img/lazy-full.png"></span>
+  <!-- 11. "image" whose server answers with a web page (hotlink block pages do this) -->
+  <span class="case"><img id="htmlimg" src="/blocked/pic.jpg" alt="blocked"></span>
+  <p><a id="textlink" href="/thread/9">A text link</a></p>
+</body>
+</html>

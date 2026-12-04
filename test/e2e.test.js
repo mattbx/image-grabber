@@ -1,0 +1,178 @@
+// End-to-end: load the unpacked extension into Chromium and click on the fixture page.
+// Run: npm run test:e2e   (set CHROMIUM_PATH to use a specific Chromium build)
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { chromium } = require('playwright');
+const { start } = require('./server.js');
+
+const EXT = path.resolve(__dirname, '..');
+const MOD = 'Meta'; // the default "save" modifier (Cmd on a Mac)
+
+let server, base, context, worker, page, downloadDir;
+
+test.before(async () => {
+  server = await start();
+  base = `http://127.0.0.1:${server.address().port}`;
+  const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ig-profile-'));
+  downloadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ig-downloads-'));
+  // Point the profile's own Downloads folder at a temp dir, like a real Chrome.
+  fs.mkdirSync(path.join(userDir, 'Default'), { recursive: true });
+  fs.writeFileSync(
+    path.join(userDir, 'Default', 'Preferences'),
+    JSON.stringify({ download: { default_directory: downloadDir, prompt_for_download: false } })
+  );
+  context = await chromium.launchPersistentContext(userDir, {
+    headless: true,
+    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+  });
+  worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
+  // Close the settings tab the extension opens on install.
+  await new Promise((r) => setTimeout(r, 500));
+  for (const p of context.pages()) if (p.url().startsWith('chrome-extension://')) await p.close();
+  await worker.evaluate(() => chrome.storage.sync.set({ folder: 'Test Folder', saveCombo: 'meta', openCombo: 'alt' }));
+  page = await context.newPage();
+  // Playwright normally captures downloads and renames them; hand them back to Chrome
+  // so the extension's folder and file naming run exactly as in a real browser.
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Browser.setDownloadBehavior', { behavior: 'default' });
+  await page.goto(`${base}/page.html`);
+  await page.waitForLoadState('load');
+});
+
+test.after(async () => {
+  await context?.close();
+  server?.close();
+});
+
+async function clearDownloads() {
+  await worker.evaluate(() => chrome.downloads.erase({}));
+}
+
+/** Click with modifiers, then wait for exactly one finished download and return it. */
+async function saveVia(selector, opts = {}) {
+  await clearDownloads();
+  await page.click(selector, { modifiers: [MOD], ...opts });
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    const items = await worker.evaluate(() => chrome.downloads.search({}));
+    const done = items.filter((i) => i.state === 'complete' || i.state === 'interrupted');
+    if (done.length) return done[0];
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`no download for ${selector}`);
+}
+
+const savedName = (item) => item.filename.split(/[\\/]/).slice(-2).join('/');
+const fromPath = (item) => new URL(item.url).pathname;
+
+test('plain image saves into the chosen folder', async () => {
+  const item = await saveVia('#plain');
+  assert.equal(item.state, 'complete');
+  assert.equal(savedName(item), 'Test Folder/plain.png');
+});
+
+test('thumbnail linked to a full image saves the full image', async () => {
+  assert.equal(fromPath(await saveVia('#direct')), '/img/full-direct.png');
+});
+
+test('image host page ending in .jpg: saves the real image, not the HTML', async () => {
+  const item = await saveVia('#hostpage');
+  assert.equal(fromPath(item), '/images/7/photo-full.png');
+  assert.equal(item.mime, 'image/png');
+});
+
+test('attachment.php saves as a .png', async () => {
+  const item = await saveVia('#attach');
+  assert.equal(fromPath(item), '/attachment.php');
+  assert.match(savedName(item), /^Test Folder\/attachment(\.php)?\.png$|^Test Folder\/attachment\.png$/);
+});
+
+test('thumbnail linked to an ordinary page keeps the clicked image', async () => {
+  assert.equal(fromPath(await saveVia('#thread')), '/img/avatar.png');
+});
+
+test('carousel overlay: finds the image underneath', async () => {
+  assert.equal(fromPath(await saveVia('#overlay')), '/img/slide.png');
+});
+
+test('srcset: saves the largest candidate', async () => {
+  assert.equal(fromPath(await saveVia('#srcset')), '/img/large.png');
+});
+
+test('CSS background image', async () => {
+  assert.equal(fromPath(await saveVia('#bg')), '/img/bg.png');
+});
+
+test('data-full attribute wins over the thumbnail', async () => {
+  assert.equal(fromPath(await saveVia('#lazy')), '/img/lazy-full.png');
+});
+
+test('og:image page: thumbnail unless the site is in the host list, then the full image', async () => {
+  assert.equal(fromPath(await saveVia('#og')), '/img/thumb-og.png');
+  await worker.evaluate(async () => {
+    const { imageHosts } = await chrome.storage.sync.get({ imageHosts: [] });
+    await chrome.storage.sync.set({ imageHosts: [...imageHosts, '127.0.0.1'] });
+  });
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(fromPath(await saveVia('#og')), '/images/og-full.png');
+});
+
+test('second save of the same file gets a unique name', async () => {
+  const a = await saveVia('#plain');
+  assert.notEqual(savedName(a), 'Test Folder/plain.png');
+  assert.match(savedName(a), /^Test Folder\/plain \(\d+\)\.png$/);
+});
+
+test('changing the folder takes effect immediately', async () => {
+  await worker.evaluate(() => chrome.storage.sync.set({ folder: 'Other/Nested' }));
+  await new Promise((r) => setTimeout(r, 200));
+  const item = await saveVia('#overlay');
+  assert.match(item.filename, /Other[\\/]Nested[\\/]slide\.png$/);
+  await worker.evaluate(() => chrome.storage.sync.set({ folder: 'Test Folder' }));
+});
+
+test('Option+click opens the full image in a new tab next to the page', async () => {
+  const [tab] = await Promise.all([context.waitForEvent('page'), page.click('#hostpage', { modifiers: ['Alt'] })]);
+  await tab.waitForLoadState();
+  assert.equal(new URL(tab.url()).pathname, '/images/7/photo-full.png');
+  await tab.close();
+});
+
+test('Cmd+click on a text link is left alone (no download)', async () => {
+  await clearDownloads();
+  const [tab] = await Promise.all([
+    context.waitForEvent('page', { timeout: 3000 }).catch(() => null),
+    page.click('#textlink', { modifiers: [MOD] }),
+  ]);
+  await new Promise((r) => setTimeout(r, 800));
+  const items = await worker.evaluate(() => chrome.downloads.search({}));
+  assert.equal(items.length, 0);
+  if (tab) await tab.close();
+  // On Linux, Meta+click just follows the link (a Mac opens a background tab), so go back.
+  if (!page.url().endsWith('/page.html')) await page.goto(`${base}/page.html`);
+});
+
+test('a web page posing as an image is cancelled, not saved', async () => {
+  await clearDownloads();
+  await page.click('#htmlimg', { modifiers: [MOD] });
+  await page.waitForFunction(
+    () => /web page/.test(document.getElementById('image-grab-toast-host')?.shadowRoot.textContent || ''),
+    null,
+    { timeout: 10000 }
+  );
+  const items = await worker.evaluate(() => chrome.downloads.search({ state: 'complete' }));
+  assert.equal(items.length, 0);
+});
+
+test('a toast confirms the save', async () => {
+  await saveVia('#plain');
+  const text = await page.evaluate(() => {
+    const host = document.getElementById('image-grab-toast-host');
+    return host && host.shadowRoot.textContent;
+  });
+  assert.match(text, /Saved plain/);
+});

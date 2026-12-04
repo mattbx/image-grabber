@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Image Grabber</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <h1>Image Grabber</h1>
+
+    <form id="folder-form">
+      <label for="folder">Save images to</label>
+      <div class="path">
+        <span class="prefix">Downloads/</span>
+        <input id="folder" list="recent" autocomplete="off" spellcheck="false" placeholder="(Downloads itself)" />
+        <datalist id="recent"></datalist>
+      </div>
+      <p class="hint" id="folder-hint"></p>
+      <div id="recent-chips" class="chips"></div>
+    </form>
+
+    <fieldset>
+      <legend>Shortcuts</legend>
+      <label class="row">
+        <span>Save image</span>
+        <select id="saveCombo"></select>
+      </label>
+      <label class="row">
+        <span>Open image in new tab</span>
+        <select id="openCombo"></select>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="openInBackground" />
+        Open new tabs in the background
+      </label>
+      <p class="hint error" id="combo-error" hidden>Pick two different shortcuts.</p>
+    </fieldset>
+
+    <details>
+      <summary>Image hosting sites</summary>
+      <p class="hint">
+        When a thumbnail links to one of these sites, Image Grabber opens the site's page in the background and finds the
+        full-size image. One domain per line.
+      </p>
+      <textarea id="imageHosts" rows="7" spellcheck="false"></textarea>
+      <button type="button" id="reset-hosts" class="link">Reset to the built-in list</button>
+    </details>
+
+    <p class="status" id="status" role="status"></p>
+    <script src="shared.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Image Grabber",
+  "version": "0.1.0",
+  "description": "Cmd+click an image to save it to a folder in Downloads. Option+click to open it in a new tab. Finds the full-size image behind thumbnails.",
+  "minimum_chrome_version": "116",
+  "permissions": ["downloads", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "src/background.js" },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/shared.js", "src/content.js"],
+      "all_frames": true,
+      "match_about_blank": true,
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_title": "Image Grabber",
+    "default_popup": "src/popup.html",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  },
+  "options_ui": { "page": "src/popup.html", "open_in_tab": false },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
