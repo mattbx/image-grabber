@@ -1,11 +1,11 @@
 {
   "name": "image-grabber",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Chrome extension: Cmd+click an image to save it, Option+click to open it in a new tab.",
   "scripts": {
-    "test": "node --test test/unit.test.js",
-    "test:e2e": "node --test --test-concurrency=1 test/e2e.test.js",
+    "test": "node --test test/unit.test.js && python3 -m unittest discover -s test -p \"test_*.py\" -q",
+    "test:e2e": "node --test --test-concurrency=1 test/e2e.test.js test/e2e-gallery.test.js",
     "icons": "node scripts/make-icons.js",
     "zip": "bash scripts/zip.sh"
   },

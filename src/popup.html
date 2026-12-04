@@ -46,8 +46,44 @@
       <button type="button" id="reset-hosts" class="link">Reset to the built-in list</button>
     </details>
 
+    <details id="gallery">
+      <summary>Whole galleries (gallery-dl)</summary>
+      <div id="g-setup" hidden>
+        <p class="hint">
+          Download a whole gallery from the right-click menu, using
+          <a href="https://github.com/mikf/gallery-dl" target="_blank" rel="noreferrer">gallery-dl</a>. Optional, with a
+          one-time setup.
+        </p>
+        <ol class="steps">
+          <li id="g-step-allow">
+            <button type="button" id="g-allow">Allow Image Grabber to use the helper</button>
+          </li>
+          <li>
+            Run the installer: double-click <b>Install gallery helper.command</b> in Image Grabber's
+            <code>helper</code> folder (the first time, right-click it and choose Open), or paste this into Terminal:
+            <span class="cmd"><code id="g-cmd"></code><button type="button" id="g-copy">Copy</button></span>
+          </li>
+          <li><button type="button" id="g-check">Check again</button> <span id="g-check-result" class="hint"></span></li>
+        </ol>
+      </div>
+      <div id="g-ready" hidden>
+        <p class="hint" id="g-version"></p>
+        <p class="hint">
+          Right-click a gallery page or an album link and choose <b>Download gallery with gallery-dl</b>. Galleries go
+          into your folder above.
+        </p>
+        <label class="check">
+          <input type="checkbox" id="galleryCookies" />
+          Use my cookies from <select id="cookiesBrowser"></select>
+        </label>
+        <p class="hint">For sites you're logged in to or that ask your age. On a Mac, Keychain asks once.</p>
+        <ul id="g-jobs" class="jobs"></ul>
+      </div>
+    </details>
+
     <p class="status" id="status" role="status"></p>
     <script src="shared.js"></script>
     <script src="popup.js"></script>
+    <script src="popup-gallery.js"></script>
   </body>
 </html>

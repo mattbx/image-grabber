@@ -160,3 +160,70 @@ textarea {
   font-size: 12px;
   color: var(--muted);
 }
+
+.steps {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+.steps li {
+  margin-bottom: 8px;
+}
+button:not(.link):not(.chips button) {
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  background: var(--field);
+  cursor: pointer;
+}
+code {
+  font: 11px/1.4 ui-monospace, Menlo, monospace;
+}
+.cmd {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin-top: 6px;
+}
+.cmd code {
+  flex: 1;
+  min-width: 0;
+  max-height: 4.4em;
+  overflow: auto;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--field);
+  word-break: break-all;
+  user-select: all;
+}
+.jobs {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.jobs li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 0;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+.jobs .what {
+  flex: 1;
+  min-width: 0;
+}
+.jobs .title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jobs .state {
+  color: var(--muted);
+}
+.jobs .state.error {
+  color: var(--error);
+}

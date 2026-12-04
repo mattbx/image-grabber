@@ -9,6 +9,8 @@
     openCombo: 'alt',
     openInBackground: false,
     recentFolders: [],
+    galleryCookies: false,
+    cookiesBrowser: 'chrome',
     imageHosts: [
       'pixhost.to',
       'pixhost.cc',
@@ -42,6 +44,16 @@
     { id: 'ctrl+alt', label: 'Ctrl + Alt + click (Windows/Linux)' },
     { id: 'ctrl+shift', label: 'Ctrl + Shift + click (Windows/Linux)' },
     { id: 'off', label: 'Off' },
+  ];
+
+  // Browsers gallery-dl can read cookies from (its --cookies-from-browser names).
+  const COOKIE_BROWSERS = [
+    { id: 'chrome', label: 'Chrome' },
+    { id: 'brave', label: 'Brave' },
+    { id: 'edge', label: 'Edge' },
+    { id: 'vivaldi', label: 'Vivaldi' },
+    { id: 'opera', label: 'Opera' },
+    { id: 'chromium', label: 'Chromium' },
   ];
 
   const IMAGE_EXT = /\.(jpe?g|jfif|pjpeg|png|gif|webp|avif|bmp|tiff?|heic|heif|svg)$/i;
@@ -283,6 +295,7 @@
     isDecoySrc,
     DEFAULTS,
     COMBOS,
+    COOKIE_BROWSERS,
     matchesCombo,
     isImageUrl,
     largestFromSrcset,

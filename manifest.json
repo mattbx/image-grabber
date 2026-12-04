@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Image Grabber",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Cmd+click an image to save it to a Downloads folder. Option+click opens it in a new tab. Finds the full image behind thumbnails.",
   "minimum_chrome_version": "116",
   "permissions": [
     "downloads",
-    "storage"
+    "storage",
+    "contextMenus"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -46,5 +47,8 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "homepage_url": "https://github.com/mattbx/image-grabber"
+  "homepage_url": "https://github.com/mattbx/image-grabber",
+  "optional_permissions": [
+    "nativeMessaging"
+  ]
 }

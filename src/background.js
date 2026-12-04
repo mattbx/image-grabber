@@ -1,6 +1,6 @@
 /* global ImageGrab */
 // Background service worker: network probes, downloads and new tabs.
-importScripts('shared.js');
+importScripts('shared.js', 'gallery.js');
 
 const { DEFAULTS, sanitizeFolder, fileNameFor } = ImageGrab;
 
@@ -107,6 +107,7 @@ chrome.downloads.onChanged.addListener((delta) => {
   if (delta.state.current === 'complete') {
     jobsById.delete(delta.id);
     chrome.downloads.search({ id: delta.id }).then(([item]) => {
+      rememberDownloadsRoot(item, job);
       const saved = item ? item.filename.split(/[\\/]/).pop() : job.name;
       notify(job, job.note ? 'warn' : 'ok', job.note ? `Saved ${saved} (${job.note})` : `Saved ${saved}`);
     });
@@ -118,6 +119,15 @@ chrome.downloads.onChanged.addListener((delta) => {
     });
   }
 });
+
+/** Learn where Downloads is on disk (for gallery-dl), from a file we just saved there. */
+function rememberDownloadsRoot(item, job) {
+  if (!item || !item.filename || !item.filename.startsWith('/')) return;
+  const suffix = `/${job.folder ? job.folder + '/' : ''}${item.filename.split('/').pop()}`;
+  if (item.filename.endsWith(suffix)) {
+    chrome.storage.local.set({ downloadsRoot: item.filename.slice(0, -suffix.length) });
+  }
+}
 
 // --- Messages from the content script ------------------------------------------
 
@@ -152,4 +162,5 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 // Open the settings popup page once on install so the folder can be chosen.
 chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === 'install') chrome.runtime.openOptionsPage();
+  refreshGalleryMenu();
 });

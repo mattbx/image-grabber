@@ -53,17 +53,32 @@ Click the toolbar icon:
 - Sites that put a "click to continue" page or a captcha before the image (some imagebam and imx.to pages) may only give you the thumbnail. The note by the cursor says when that happens; ⌥-click opens the host's page so you can get the image by hand.
 - A few sites block downloads that don't come from their own pages (hotlink protection). Those show "Download failed".
 
+## Whole galleries with gallery-dl (optional)
+
+Image Grabber can also hand a whole gallery to [gallery-dl](https://github.com/mikf/gallery-dl), so you don't need Terminal for it: right-click a gallery page or an album link and choose **Download gallery with gallery-dl**. Progress shows in the corner of the page and in the popup, where you can cancel or show the finished folder. Galleries go into your Image Grabber folder, in gallery-dl's usual `site/gallery` subfolders.
+
+This is off until you set it up, and nothing else changes if you don't. Chrome extensions can't run programs themselves, so a small helper does it for them. One-time setup (macOS or Linux):
+
+1. In the Image Grabber popup, open **Whole galleries (gallery-dl)** and click **Allow Image Grabber to use the helper**.
+2. Double-click **`helper/Install gallery helper.command`** in the Image Grabber folder. The first time, macOS may make you right-click it and choose **Open**. Or paste the command shown in the popup into Terminal.
+   The installer uses your gallery-dl if you have one, or offers to install it with Homebrew. It then registers the helper with Chrome (and Brave, Edge, Arc, Vivaldi or Chromium if you have them).
+3. Click **Check again** in the popup.
+
+**Cookies:** for sites you're logged in to, or that ask your age, tick **Use my cookies from Chrome** in the popup, and gallery-dl will see the site the way you do. It's off by default. On a Mac, Keychain asks once to allow it.
+
+gallery-dl isn't bundled: the installer installs it separately, so it stays up to date (`brew upgrade gallery-dl`) and keeps its own licence. Your gallery-dl config file still applies, apart from the download folder. To remove the helper, run `bash helper/install.sh --uninstall`.
+
 ## Privacy
 
-No tracking, no accounts, no servers. Your settings stay in Chrome, and the only requests the extension makes go to the sites you're already browsing. See [PRIVACY.md](PRIVACY.md).
+No tracking, no accounts, no servers. Your settings stay in Chrome, and the only requests the extension makes go to the sites you're already browsing. The optional gallery helper runs on your computer only. See [PRIVACY.md](PRIVACY.md).
 
 ## Development
 
 There's no build step: the extension is the plain files in `src/`.
 
 ```bash
-npm test             # unit tests for the URL and naming helpers
-npm run test:e2e     # loads the extension into Chromium and clicks through a fake forum page
+npm test             # unit tests (JavaScript helpers, and the Python gallery helper and installer)
+npm run test:e2e     # loads the extension into Chromium: fake forum pages, and gallery-dl via the real helper
 npm run icons        # re-render icons/*.png from icons/icon.svg
 npm run zip          # dist/image-grabber-<version>.zip
 node scripts/demo/record.js   # re-record docs/demo.gif and the store images (needs ffmpeg)
@@ -78,6 +93,8 @@ It runs Playwright's full Chromium; set `CHROMIUM_PATH` to use a different Chrom
 | `src/background.js` | Checks what a link really is, downloads into the folder, opens tabs |
 | `src/shared.js` | Pure helpers: shortcuts, srcset, folder names, host rules, page parsing |
 | `src/popup.*` | Settings |
+| `src/gallery.js`, `src/popup-gallery.js` | Optional gallery-dl downloads: right-click menu, progress, popup section |
+| `helper/` | The gallery helper (`helper.py`, Python standard library only) and its installer |
 
 Found a site where it saves the wrong thing? [Open an issue](https://github.com/mattbx/image-grabber/issues) with the page link.
 

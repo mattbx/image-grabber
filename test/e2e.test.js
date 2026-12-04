@@ -307,3 +307,20 @@ test.describe('album site', () => {
     });
   }
 });
+
+// --- Optional gallery-dl feature, before setup ---------------------------------------
+
+test('gallery feature is optional: no extra permission at install, setup steps in the popup', async () => {
+  const manifest = await worker.evaluate(() => chrome.runtime.getManifest());
+  assert.ok(!manifest.permissions.includes('nativeMessaging'));
+  assert.deepEqual(manifest.optional_permissions, ['nativeMessaging']);
+  const id = new URL(worker.url()).host;
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${id}/src/popup.html`);
+  await popup.click('#gallery summary');
+  await popup.waitForSelector('#g-setup:not([hidden])');
+  assert.equal(await popup.isVisible('#g-ready'), false);
+  assert.equal(await popup.isVisible('#g-allow'), true);
+  assert.match(await popup.textContent('#g-cmd'), new RegExp(`--extension-id ${id}$`));
+  await popup.close();
+});

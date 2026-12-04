@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Stand-in for gallery-dl in tests. Prints file paths like the real one does when piped."""
+import json, os, sys, time
+
+args = sys.argv[1:]
+if "--version" in args:
+    print("9.9.9-fake")
+    sys.exit(0)
+dest = args[args.index("-d") + 1]
+url = args[-1]
+os.makedirs(dest, exist_ok=True)
+with open(os.path.join(dest, "fake-gdl-args.json"), "w") as f:
+    json.dump(args, f)
+if "unsupported" in url:
+    print(f"[gallery-dl][error] Unsupported URL '{url}'", file=sys.stderr)
+    sys.exit(64)
+slow = "slow" in url
+folder = os.path.join(dest, "fakesite", url.rstrip("/").split("/")[-1])
+os.makedirs(folder, exist_ok=True)
+for i in range(1, 200 if slow else 4):
+    path = os.path.join(folder, f"{i:03}.jpg")
+    if os.path.exists(path):
+        print("# " + path, flush=True)
+    else:
+        open(path, "wb").write(b"x")
+        print(path, flush=True)
+    if slow:
+        time.sleep(0.1)

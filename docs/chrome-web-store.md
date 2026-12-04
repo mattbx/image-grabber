@@ -7,7 +7,7 @@ https://chrome.google.com/webstore/devconsole. Google reviews each version, usua
 ## Package
 
 ```bash
-npm run zip        # dist/image-grabber-<version>.zip
+npm run zip -- --store     # dist/image-grabber-<version>-store.zip (without the helper folder)
 ```
 
 Upload that zip. Bump `version` in `manifest.json` (and `package.json`) for every new upload.
@@ -54,6 +54,8 @@ Save or open the image under the cursor with a keyboard shortcut and a click.
 **Permission justifications:**
 - `downloads`: saves the clicked image into the folder the user chose inside Downloads, and names the file.
 - `storage`: keeps the user's settings (folder, recent folders, shortcuts, list of image hosting sites).
+- `contextMenus`: adds "Download gallery with gallery-dl" to the right-click menu, only after the user has set up the optional gallery helper.
+- `nativeMessaging` (optional, requested only when the user sets up gallery downloads): talks to the user's locally installed helper, which runs the open-source gallery-dl program on the address the user right-clicked.
 - Host permission (`<all_urls>`) and content script on all sites: the shortcut has to work on whatever forum or gallery the user is reading. When a thumbnail links to another page, such as an image host, the extension loads that page to find the full-size image, which needs access to that site.
 
 **Remote code:** No, all code is in the package.

@@ -398,8 +398,8 @@
     return root;
   }
 
-  function showToast(x, y, text) {
-    const id = `${Date.now()}-${++toastSeq}`;
+  function showToast(x, y, text, fixedId) {
+    const id = fixedId || `${Date.now()}-${++toastSeq}`;
     const el = document.createElement('div');
     el.className = 't';
     el.textContent = text;
@@ -418,7 +418,8 @@
         el.className = `t ${state}`;
         el.textContent = msg;
         clearTimeout(timer);
-        timer = setTimeout(dismiss, state === 'error' || state === 'warn' ? 4000 : 1800);
+        const wait = state === 'busy' ? 10 * 60 * 1000 : state === 'error' || state === 'warn' ? 4000 : 1800;
+        timer = setTimeout(dismiss, wait);
       },
     };
     toasts.set(id, t);
@@ -426,6 +427,11 @@
   }
 
   chrome.runtime.onMessage.addListener((msg) => {
+    // Gallery downloads (from the right-click menu): a note in the bottom corner.
+    if (msg && msg.type === 'toast-open' && window === window.top) {
+      showToast(window.innerWidth, window.innerHeight, msg.text, msg.toastId).set('busy', msg.text);
+      return;
+    }
     if (msg && msg.type === 'toast') {
       const t = toasts.get(msg.toastId);
       if (t) t.set(msg.state, msg.text);
