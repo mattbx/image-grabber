@@ -1,0 +1,36 @@
+name: Release
+# Actions tab -> Release -> Run workflow. Tags v<version from manifest.json>,
+# builds the zip and publishes a GitHub release with it attached.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Check versions match
+        run: |
+          m=$(node -p "require('./manifest.json').version")
+          p=$(node -p "require('./package.json').version")
+          [ "$m" = "$p" ] || { echo "manifest.json ($m) and package.json ($p) disagree"; exit 1; }
+          echo "VERSION=$m" >> "$GITHUB_ENV"
+      - name: Build zip
+        run: bash scripts/zip.sh
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "Release v$VERSION already exists: bump the version in manifest.json and package.json first."
+            exit 1
+          fi
+          gh release create "v$VERSION" "dist/image-grabber-$VERSION.zip" \
+            --target "$GITHUB_SHA" \
+            --title "Image Grabber $VERSION" \
+            --notes-file .github/release-notes.md

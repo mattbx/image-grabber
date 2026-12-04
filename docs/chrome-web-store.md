@@ -12,6 +12,8 @@ npm run zip        # dist/image-grabber-<version>.zip
 
 Upload that zip. Bump `version` in `manifest.json` (and `package.json`) for every new upload.
 
+The same zip goes on GitHub: update `.github/release-notes.md`, then Actions → **Release** → **Run workflow**.
+
 ## Store listing
 
 **Name:** Image Grabber
