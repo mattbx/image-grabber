@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Image Grabber",
   "version": "0.2.0",
-  "description": "Cmd+click an image to save it to a folder in Downloads. Option+click to open it in a new tab. Finds the full-size image behind thumbnails.",
+  "description": "Cmd+click an image to save it to a Downloads folder. Option+click opens it in a new tab. Finds the full image behind thumbnails.",
   "minimum_chrome_version": "116",
   "permissions": [
     "downloads",
