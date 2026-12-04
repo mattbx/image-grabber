@@ -66,5 +66,18 @@ test('rewriteThumb knows pixhost and imgbox thumbnails', () => {
     G.rewriteThumb('https://thumbs2.imgbox.com/ab/cd/XyZ123_t.png'),
     'https://images2.imgbox.com/ab/cd/XyZ123_o.png'
   );
+  assert.equal(
+    G.rewriteThumb('https://t3.pixhost.cc/thumbs/7563/817828900__001.jpg'),
+    'https://img3.pixhost.cc/images/7563/817828900__001.jpg'
+  );
   assert.equal(G.rewriteThumb('https://a.com/x.jpg'), 'https://a.com/x.jpg');
+});
+
+test('isDecoySrc spots overlays and placeholders', () => {
+  assert.equal(G.isDecoySrc('data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22/%3E'), true);
+  assert.equal(G.isDecoySrc('data:image/gif;base64,R0lGODlhAQABAAAAACw='), true);
+  assert.equal(G.isDecoySrc('https://a.com/static/blank.svg'), true);
+  assert.equal(G.isDecoySrc('https://a.com/pix.gif', 1, 1), true);
+  assert.equal(G.isDecoySrc('https://a.com/photo.jpg', 1200, 800), false);
+  assert.equal(G.isDecoySrc(''), true);
 });

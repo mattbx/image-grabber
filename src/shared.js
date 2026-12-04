@@ -11,6 +11,7 @@
     recentFolders: [],
     imageHosts: [
       'pixhost.to',
+      'pixhost.cc',
       'imgbox.com',
       'imagebam.com',
       'imagetwist.com',
@@ -168,14 +169,15 @@
     const u = toUrl(url);
     if (!u) return url;
     let m;
-    // pixhost: t12.pixhost.to/thumbs/345/name.jpg -> img12.pixhost.to/images/345/name.jpg
-    if ((m = u.hostname.match(/^t(\d+)\.pixhost\.to$/i)) && u.pathname.startsWith('/thumbs/')) {
-      return `https://img${m[1]}.pixhost.to/images/${u.pathname.slice('/thumbs/'.length)}`;
+    // pixhost (any domain: .to, .cc, ...):
+    // t12.pixhost.to/thumbs/345/name.jpg -> img12.pixhost.to/images/345/name.jpg
+    if ((m = u.hostname.match(/^t(\d+)\.(pixhost\.[a-z]+)$/i)) && u.pathname.startsWith('/thumbs/')) {
+      return `${u.protocol}//img${m[1]}.${m[2]}/images/${u.pathname.slice('/thumbs/'.length)}`;
     }
     // imgbox: thumbs2.imgbox.com/ab/cd/ID_t.png -> images2.imgbox.com/ab/cd/ID_o.png
     if ((m = u.hostname.match(/^thumbs(\d*)\.imgbox\.com$/i))) {
       const path = u.pathname.replace(/_t(\.[a-z]+)$/i, '_o$1');
-      return `https://images${m[1]}.imgbox.com${path}`;
+      return `${u.protocol}//images${m[1]}.imgbox.com${path}`;
     }
     return url;
   }
@@ -191,6 +193,9 @@
     'img#full-image',
     'img#imgpreview',
     'img#iimg',
+    'img#zoom',
+    'img#photo',
+    'img#mainPhoto',
   ];
   const HOST_SELECTORS = [
     'img.image-img',
@@ -259,7 +264,23 @@
     return best;
   }
 
+  /**
+   * True for images that are probably not the photo: transparent overlays and
+   * placeholders sites put on top of (or in place of) the real picture, such as
+   * SVGs, inline data: images and tiny GIFs.
+   */
+  function isDecoySrc(src, naturalWidth = 0, naturalHeight = 0) {
+    if (!src) return true;
+    if (/^data:image\/(svg|gif)/i.test(src)) return true;
+    if (/^data:/i.test(src) && src.length < 2000) return true;
+    const u = toUrl(src);
+    if (u && /\.svg$/i.test(u.pathname)) return true;
+    if (naturalWidth > 0 && naturalWidth <= 2 && naturalHeight <= 2) return true;
+    return false;
+  }
+
   const api = {
+    isDecoySrc,
     DEFAULTS,
     COMBOS,
     matchesCombo,

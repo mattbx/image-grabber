@@ -13,6 +13,7 @@ Both shortcuts can be changed. A small note by the cursor confirms each save.
 
 - **Saves the full-size image, not the thumbnail.** When a thumbnail links to the bigger version, it follows the link.
 - **Handles image hosts.** Forum thumbnails often link to a page on pixhost, imgbox, imagebam, postimg and so on. Image Grabber loads that page in the background and finds the actual picture, instead of saving the web page as a broken "image".
+- **Sees past anti-save tricks:** transparent overlays and placeholder images laid over the real photo are skipped.
 - **Never saves a web page by mistake.** If what comes back is HTML, the download is cancelled and you're told why.
 - **Works inside lightboxes and zoom viewers**, including ones that zoom on mouse-down, hide the picture from the mouse, or show it from a `blob:` URL. With the shortcut held, the page never sees the click, so the viewer doesn't zoom or close.
 - **Works through carousels**, which often put an invisible layer or a see-through slide over the picture.

@@ -28,7 +28,12 @@ test.before(async () => {
     headless: true,
     // Extensions need full Chromium, not Playwright's default headless shell.
     ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chromium' }),
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+    args: [
+      `--disable-extensions-except=${EXT}`,
+      `--load-extension=${EXT}`,
+      // Image-host addresses go to the local fixture server; no real site is contacted.
+      `--host-resolver-rules=MAP t3.pixhost.cc 127.0.0.1:${server.address().port}, MAP img3.pixhost.cc 127.0.0.1:${server.address().port}`,
+    ],
   });
   worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
   // Close the settings tab the extension opens on install.
@@ -245,4 +250,60 @@ test.describe('lightbox gallery', () => {
   test('image inside a shadow DOM viewer', async () => {
     assert.equal(fromPath(await saveVia('#sv')), '/img/shadow-full.png');
   });
+});
+
+// --- Album site: pixhost.cc thumbnails, /photo/ pages, iframe lightbox with a decoy ---
+
+test.describe('album site', () => {
+  test.before(async () => {
+    await page.goto(`${base}/album.html`);
+  });
+
+  test('thumbnail linked to a photo page with #zoom saves the full image', async () => {
+    const item = await saveVia('#a1');
+    assert.equal(item.url, 'http://img3.pixhost.cc/images/7563/100__001.jpg');
+    // The fixture serves PNG bytes, so Chrome may correct the extension to .png.
+    assert.match(savedName(item), /^Test Folder\/100__001\.(jpg|png)$/);
+  });
+
+  test('photo page without a usable image: pixhost.cc thumbnail rewritten to full size', async () => {
+    const item = await saveVia('#a2');
+    assert.equal(item.url, 'http://img3.pixhost.cc/images/7563/101__002.jpg');
+  });
+
+  test('the site never sees the shortcut click (its popup does not open)', async () => {
+    assert.equal(await page.evaluate(() => window.popupOpened || 0), 0);
+  });
+
+  test('svg placeholder with data-src saves the real image', async () => {
+    assert.equal(fromPath(await saveVia('#lazysvg')), '/img/real-lazy.png');
+  });
+
+  for (const variant of ['data', 'file']) {
+    test(`lightbox iframe with a transparent ${variant === 'data' ? 'data: SVG' : '.svg file'} on top saves the photo`, async () => {
+      await page.evaluate((src) => {
+        const f = document.getElementById('PhotoFrame');
+        f.src = src;
+        document.getElementById('lbwrap').classList.add('open');
+      }, `/iframe_image.php?id=100&decoy=${variant}`);
+      const frame = page.frameLocator('#PhotoFrame');
+      await frame.locator('#real').waitFor();
+      await page.waitForFunction(() => {
+        const d = document.getElementById('PhotoFrame').contentDocument;
+        const img = d && d.getElementById('real');
+        return img && img.complete && img.naturalWidth > 0;
+      });
+      await clearDownloads();
+      await frame.locator('#decoy').click({ modifiers: [MOD] });
+      const deadline = Date.now() + 10000;
+      let item;
+      while (!item && Date.now() < deadline) {
+        [item] = (await worker.evaluate(() => chrome.downloads.search({}))).filter((i) => i.state === 'complete');
+        if (!item) await new Promise((r) => setTimeout(r, 100));
+      }
+      assert.ok(item, 'no download');
+      assert.equal(item.url, 'http://img3.pixhost.cc/images/7563/100__001.jpg');
+      await page.evaluate(() => document.getElementById('lbwrap').classList.remove('open'));
+    });
+  }
 });

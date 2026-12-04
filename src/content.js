@@ -6,8 +6,17 @@
   if (window.__imageGrabLoaded) return;
   window.__imageGrabLoaded = true;
 
-  const { DEFAULTS, matchesCombo, isImageUrl, largestFromSrcset, hostMatches, rewriteThumb, extractFromDoc, toUrl } =
-    ImageGrab;
+  const {
+    DEFAULTS,
+    matchesCombo,
+    isImageUrl,
+    largestFromSrcset,
+    hostMatches,
+    rewriteThumb,
+    extractFromDoc,
+    toUrl,
+    isDecoySrc,
+  } = ImageGrab;
 
   let settings = { ...DEFAULTS };
   chrome.storage.sync.get(DEFAULTS).then((s) => (settings = { ...DEFAULTS, ...s }));
@@ -157,11 +166,20 @@
 
     // 1. An <img> the browser hit-tests at this point. elementsFromPoint sees
     //    through transparent overlays that carousels and lightboxes put on top.
+    //    Transparent overlays and placeholders (decoys) are skipped for now: the
+    //    real photo is usually right underneath.
     const stack = stackAt(x, y);
+    let decoy = null;
     for (const el of stack) {
       if (el instanceof HTMLImageElement && isVisible(el)) {
         const r = el.getBoundingClientRect();
-        if ((r.width >= MIN_IMG && r.height >= MIN_IMG) || el.naturalWidth >= 200) return imgHit(el, targetLink);
+        if ((r.width >= MIN_IMG && r.height >= MIN_IMG) || el.naturalWidth >= 200) {
+          if (isDecoy(el)) {
+            decoy = decoy || el;
+            continue;
+          }
+          return imgHit(el, targetLink);
+        }
       }
     }
 
@@ -178,6 +196,7 @@
     let bestArea = 0;
     const consider = (el, kind, url) => {
       if (!containsPoint(el, x, y, kind === 'img' ? MIN_IMG : MIN_BG) || !isVisible(el)) return;
+      if (kind === 'img' && isDecoy(el)) return;
       const r = rankOf(el);
       if (r === Infinity) return;
       const rect = el.getBoundingClientRect();
@@ -212,7 +231,17 @@
       }
     }
     if (best) return { kind: 'bg', el: best.el, url: best.url, link: usableLink(best.el.closest('a[href]') || targetLink) };
+
+    // 4. Only a decoy here: it may still link to the photo, or be the image itself.
+    if (decoy) return imgHit(decoy, targetLink);
     return null;
+  }
+
+  /** A transparent overlay or placeholder that doesn't offer a real image anywhere. */
+  function isDecoy(img) {
+    if (!isDecoySrc(img.currentSrc || img.src, img.naturalWidth, img.naturalHeight)) return false;
+    const offered = bestFromElement({ kind: 'img', el: img });
+    return !offered || isDecoySrc(offered);
   }
 
   function usableLink(a) {
@@ -264,7 +293,7 @@
     if (best) return best;
     const current = img.currentSrc || img.src;
     const lazy = toUrl(img.getAttribute('data-src') || img.getAttribute('data-lazy-src'), document.baseURI);
-    const isPlaceholder = !current || /^data:/.test(current) || (img.naturalWidth > 0 && img.naturalWidth <= 2);
+    const isPlaceholder = !current || isDecoySrc(current, img.naturalWidth, img.naturalHeight);
     if (lazy && isPlaceholder) return lazy.href;
     return current || (lazy && lazy.href) || null;
   }

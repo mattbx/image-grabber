@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Album - 3 photos</title>
+<style>
+  body { margin: 0; font-family: sans-serif; }
+  .album { display: flex; gap: 6px; padding: 60px 8px 8px; }
+  .item img { width: 180px; height: 120px; display: block; }
+  /* Popup like jquery-popup-overlay: a fixed wrapper with an iframe showing one photo. */
+  #lbwrap { position: fixed; inset: 0; z-index: 100001; background: rgba(0,0,0,.5); display: none; }
+  #lbwrap.open { display: block; }
+  #PhotoFrame { position: absolute; left: 40px; top: 40px; width: 560px; height: 440px; border: 0; background: #fff; }
+</style>
+</head>
+<body>
+  <div class="album">
+    <div class="item"><a rel="nofollow" href="/photo/100"><img class="img albumPhoto" id="a1" src="http://t3.pixhost.cc/thumbs/7563/100__001.jpg" data-src="http://t3.pixhost.cc/thumbs/7563/100__001.jpg" data-img-id="100"></a></div>
+    <div class="item"><a rel="nofollow" href="/photo/101"><img class="img albumPhoto" id="a2" src="http://t3.pixhost.cc/thumbs/7563/101__002.jpg" data-src="http://t3.pixhost.cc/thumbs/7563/101__002.jpg" data-img-id="101"></a></div>
+    <div class="item"><img id="lazysvg" src="/placeholder.svg" data-src="/img/real-lazy.png"></div>
+  </div>
+  <div id="lbwrap"><iframe id="PhotoFrame"></iframe></div>
+<script>
+  // The site opens its popup on a plain click instead of following the link.
+  document.querySelectorAll('img.albumPhoto').forEach((img) =>
+    img.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.popupOpened = (window.popupOpened || 0) + 1;
+    })
+  );
+</script>
+</body>
+</html>
