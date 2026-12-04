@@ -5,5 +5,5 @@ cd "$(dirname "$0")/.."
 version=$(node -p "require('./manifest.json').version")
 mkdir -p dist
 rm -f "dist/image-grabber-$version.zip"
-zip -qr "dist/image-grabber-$version.zip" manifest.json src icons -x 'icons/icon.svg'
+zip -qr "dist/image-grabber-$version.zip" manifest.json src icons LICENSE -x 'icons/icon.svg'
 echo "dist/image-grabber-$version.zip"

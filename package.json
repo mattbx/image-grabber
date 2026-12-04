@@ -9,5 +9,9 @@
     "icons": "node scripts/make-icons.js",
     "zip": "bash scripts/zip.sh"
   },
-  "license": "UNLICENSED"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mattbx/image-grabber.git"
+  }
 }

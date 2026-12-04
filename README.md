@@ -7,7 +7,7 @@ A Chrome extension for saving single images from forums and image galleries in o
 
 Both shortcuts can be changed. A small note by the cursor confirms each save.
 
-<img src="docs/popup-light.png" width="300" alt="Settings: folder, recent folders, shortcuts">
+![Cmd+click saves a thumbnail's full image, Cmd+click inside a lightbox saves without zooming, Option+click opens the full image in a new tab](docs/demo.gif)
 
 ## What it does for you
 
@@ -23,17 +23,21 @@ Both shortcuts can be changed. A small note by the cursor confirms each save.
 
 For whole galleries, use a bulk tool such as [gallery-dl](https://github.com/mikf/gallery-dl). This extension is for the one picture you're looking at.
 
-## Install (unpacked, about a minute)
+## Install (about a minute)
 
-1. Download or clone this repository.
+1. Download the latest `image-grabber-<version>.zip` from [Releases](https://github.com/mattbx/image-grabber/releases) and unzip it, or clone this repository.
 2. In Chrome, open `chrome://extensions` and turn on **Developer mode** (top right).
-3. Click **Load unpacked** and pick the repository folder (the one with `manifest.json`).
+3. Click **Load unpacked** and pick the unzipped folder (the one with `manifest.json`).
 4. The settings open. Type a folder name, for example `Forums`, and press Return. Images go to `~/Downloads/Forums/`.
 5. Click the puzzle-piece icon in the toolbar and pin **Image Grabber**, so switching folders is one click away.
 
-After you `git pull` an update, click the reload arrow on the extension's card in `chrome://extensions`.
+To update, replace the folder with a newer release (or `git pull`), then click the reload arrow on the extension's card in `chrome://extensions` and reload any open tabs.
+
+It works in other Chromium browsers too (Brave, Edge, Arc, Vivaldi). On Windows and Linux, pick Ctrl-based shortcuts in the settings.
 
 ## Settings
+
+<img src="docs/popup-light.png" width="300" alt="Settings: folder, recent folders, shortcuts">
 
 Click the toolbar icon:
 
@@ -48,6 +52,10 @@ Click the toolbar icon:
 - Sites that put a "click to continue" page or a captcha before the image (some imagebam and imx.to pages) may only give you the thumbnail. The note by the cursor says when that happens; ⌥-click opens the host's page so you can get the image by hand.
 - A few sites block downloads that don't come from their own pages (hotlink protection). Those show "Download failed".
 
+## Privacy
+
+No tracking, no accounts, no servers. Your settings stay in Chrome, and the only requests the extension makes go to the sites you're already browsing. See [PRIVACY.md](PRIVACY.md).
+
 ## Development
 
 There's no build step: the extension is the plain files in `src/`.
@@ -57,6 +65,7 @@ npm test             # unit tests for the URL and naming helpers
 npm run test:e2e     # loads the extension into Chromium and clicks through a fake forum page
 npm run icons        # re-render icons/*.png from icons/icon.svg
 npm run zip          # dist/image-grabber-<version>.zip
+node scripts/demo/record.js   # re-record docs/demo.gif and the store images (needs ffmpeg)
 ```
 
 The end-to-end test needs Playwright (`npm install --no-save playwright && npx playwright install chromium`).
@@ -68,3 +77,9 @@ It runs Playwright's full Chromium; set `CHROMIUM_PATH` to use a different Chrom
 | `src/background.js` | Checks what a link really is, downloads into the folder, opens tabs |
 | `src/shared.js` | Pure helpers: shortcuts, srcset, folder names, host rules, page parsing |
 | `src/popup.*` | Settings |
+
+Found a site where it saves the wrong thing? [Open an issue](https://github.com/mattbx/image-grabber/issues) with the page link.
+
+## Licence
+
+[MIT](LICENSE)
