@@ -177,3 +177,72 @@ test('a toast confirms the save', async () => {
   });
   assert.match(text, /Saved plain/);
 });
+
+// --- Lightboxes and viewers -------------------------------------------------------
+
+test.describe('lightbox gallery', () => {
+  test.before(async () => {
+    await page.goto(`${base}/lightbox.html`);
+  });
+
+  async function openLightbox(thumb) {
+    await page.click(thumb);
+    await page.waitForFunction(() => {
+      const img = document.getElementById('lbimg');
+      return document.getElementById('lb').classList.contains('open') && img.complete && img.naturalWidth > 0;
+    });
+  }
+
+  async function closeLightbox() {
+    await page.evaluate(() => {
+      document.getElementById('lb').classList.remove('open');
+      document.querySelector('#lb .stage').classList.remove('zoomed');
+    });
+  }
+
+  test('without the shortcut, the lightbox still zooms as normal', async () => {
+    await openLightbox('#t1');
+    const before = await page.evaluate(() => window.zoomCount);
+    await page.click('#lb .zoom-layer');
+    assert.equal(await page.evaluate(() => window.zoomCount), before + 1);
+    await closeLightbox();
+  });
+
+  test('Cmd+click in a zoom lightbox saves the full image and does not zoom', async () => {
+    await openLightbox('#t1');
+    const before = await page.evaluate(() => window.zoomCount);
+    const item = await saveVia('#lb .zoom-layer');
+    assert.equal(fromPath(item), '/img/full-1.png');
+    assert.equal(await page.evaluate(() => window.zoomCount), before, 'the page saw the click');
+    await closeLightbox();
+  });
+
+  test('Option+click in a zoom lightbox opens the full image', async () => {
+    await openLightbox('#t1');
+    const [tab] = await Promise.all([
+      context.waitForEvent('page'),
+      page.click('#lb .zoom-layer', { modifiers: ['Alt'] }),
+    ]);
+    await tab.waitForLoadState();
+    assert.equal(new URL(tab.url()).pathname, '/img/full-1.png');
+    await tab.close();
+    await closeLightbox();
+  });
+
+  test('lightbox showing a blob: image saves the picture', async () => {
+    await openLightbox('#t2');
+    const item = await saveVia('#lb .zoom-layer');
+    assert.equal(item.state, 'complete');
+    assert.equal(item.mime, 'image/png');
+    assert.match(savedName(item), /^Test Folder\/Lightbox-photo( \(\d+\))?\.png$/);
+    await closeLightbox();
+  });
+
+  test('carousel: skips the see-through slide on top', async () => {
+    assert.equal(fromPath(await saveVia('#carousel')), '/img/active-slide.png');
+  });
+
+  test('image inside a shadow DOM viewer', async () => {
+    assert.equal(fromPath(await saveVia('#sv')), '/img/shadow-full.png');
+  });
+});

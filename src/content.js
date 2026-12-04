@@ -16,30 +16,138 @@
     for (const [k, { newValue }] of Object.entries(changes)) settings[k] = newValue;
   });
 
-  // Window capture listeners run before any page handler, so the page never sees the click.
+  // Window capture listeners run before any page handler. Lightboxes and zoom
+  // viewers often act on pointerdown/mousedown, not click, so with a shortcut held
+  // we take the whole gesture: the page sees none of it, and the image we act on
+  // is the one under the cursor at the press, before the page can swap it.
+  let gesture = null; // { action, hit, x, y, done }
+  window.addEventListener('pointerdown', onDown, true);
+  window.addEventListener('mousedown', onDown, true);
+  window.addEventListener('pointerup', onUp, true);
+  window.addEventListener('mouseup', onUp, true);
   window.addEventListener('click', onClick, true);
+  window.addEventListener('dblclick', swallowIfOurs, true);
 
-  function onClick(e) {
-    if (e.button !== 0 || !e.isTrusted) return;
-    const action = matchesCombo(e, settings.saveCombo)
-      ? 'save'
-      : matchesCombo(e, settings.openCombo)
-        ? 'open'
-        : null;
-    if (!action) return;
-    const hit = findImage(e);
-    if (!hit) return; // not on an image: let Chrome do its normal thing
+  function actionFor(e) {
+    if (e.button !== 0 || !e.isTrusted) return null;
+    if (matchesCombo(e, settings.saveCombo)) return 'save';
+    if (matchesCombo(e, settings.openCombo)) return 'open';
+    return null;
+  }
+
+  function swallow(e) {
     e.preventDefault();
     e.stopImmediatePropagation();
+  }
+
+  function swallowIfOurs(e) {
+    if (gesture) swallow(e);
+  }
+
+  function onDown(e) {
+    const action = actionFor(e);
+    if (e.type === 'pointerdown' || !gesture) {
+      // A new press: decide whether it's ours.
+      const hit = action && findImage(e);
+      gesture = hit ? { action, hit, x: e.clientX, y: e.clientY, done: false } : null;
+    }
+    if (!gesture) return;
+    if (e.type === 'pointerdown') {
+      e.stopImmediatePropagation(); // keep the default so mouse events and click still follow
+    } else {
+      swallow(e); // no text selection, image drag or focus change
+    }
+  }
+
+  function onUp(e) {
+    if (!gesture || e.button !== 0) return;
+    swallow(e);
+    run();
+  }
+
+  function onClick(e) {
+    if (gesture) {
+      swallow(e);
+      run();
+      gesture = null;
+      return;
+    }
+    // Clicks that arrive without our press (e.g. from assistive tech).
+    const action = actionFor(e);
+    const hit = action && findImage(e);
+    if (!hit) return; // not on an image: let Chrome do its normal thing
+    swallow(e);
     handle(action, hit, e.clientX, e.clientY);
+  }
+
+  function run() {
+    if (!gesture || gesture.done) return;
+    gesture.done = true;
+    const g = gesture;
+    handle(g.action, g.hit, g.x, g.y);
+    // If no click follows (some pages cancel it), forget the gesture shortly.
+    setTimeout(() => {
+      if (gesture === g) gesture = null;
+    }, 600);
   }
 
   // --- Which image was clicked? -------------------------------------------------
 
   const MIN_IMG = 24; // ignore icons, spacers and tracking pixels
   const MIN_BG = 48;
+  const TOAST_HOST = 'image-grab-toast-host';
+
+  /** Elements under the point, top first, looking inside open shadow roots. */
+  function stackAt(x, y) {
+    const out = [];
+    const seen = new Set();
+    const visit = (root, depth) => {
+      for (const el of root.elementsFromPoint(x, y)) {
+        if (seen.has(el) || el.id === TOAST_HOST) continue;
+        if (el.shadowRoot && depth < 4) visit(el.shadowRoot, depth + 1);
+        if (!seen.has(el)) {
+          seen.add(el);
+          out.push(el);
+        }
+      }
+    };
+    visit(document, 0);
+    return out;
+  }
+
+  function parentOf(el) {
+    return el.parentElement || (el.getRootNode() instanceof ShadowRoot ? el.getRootNode().host : null);
+  }
+
+  function containsPoint(el, x, y, min) {
+    const r = el.getBoundingClientRect();
+    return r.width >= min && r.height >= min && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  }
+
+  /** Visible to the eye: not hidden, and neither it nor a container is see-through (inactive carousel slides). */
+  function isVisible(el) {
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none') return false;
+    for (let a = el, n = 0; a && a !== document.body && n < 12; a = parentOf(a), n++) {
+      if (parseFloat(getComputedStyle(a).opacity) <= 0.05) return false;
+    }
+    return true;
+  }
+
+  function bgUrl(el) {
+    const bg = getComputedStyle(el).backgroundImage;
+    const m = bg && bg !== 'none' && bg.match(/url\((['"]?)(.*?)\1\)/);
+    const u = m && toUrl(m[2], document.baseURI);
+    return u ? u.href : null;
+  }
+
+  function imgHit(el, targetLink) {
+    return { kind: 'img', el, link: usableLink(el.closest('a[href]') || targetLink) };
+  }
 
   function findImage(e) {
+    const x = e.clientX;
+    const y = e.clientY;
     const target = e.target instanceof Element ? e.target : null;
     // A plain text link wins over any picture behind it.
     const targetLink = target && target.closest('a[href]');
@@ -47,28 +155,63 @@
       if (targetLink.textContent.trim()) return null;
     }
 
-    // elementsFromPoint sees through transparent overlays that carousels and lightboxes put over the picture.
-    const stack = document.elementsFromPoint(e.clientX, e.clientY);
+    // 1. An <img> the browser hit-tests at this point. elementsFromPoint sees
+    //    through transparent overlays that carousels and lightboxes put on top.
+    const stack = stackAt(x, y);
     for (const el of stack) {
-      if (el.id === 'image-grab-toast-host') continue;
-      if (el instanceof HTMLImageElement) {
+      if (el instanceof HTMLImageElement && isVisible(el)) {
         const r = el.getBoundingClientRect();
-        if ((r.width >= MIN_IMG && r.height >= MIN_IMG) || el.naturalWidth >= 200) {
-          return { kind: 'img', el, link: usableLink(el.closest('a[href]') || targetLink) };
-        }
+        if ((r.width >= MIN_IMG && r.height >= MIN_IMG) || el.naturalWidth >= 200) return imgHit(el, targetLink);
       }
     }
+
+    // 2. Images the hit test skips (pointer-events: none, common in zoom viewers):
+    //    any visible image covering the point, preferring the one whose container
+    //    is highest in the stack, then the biggest.
+    const rank = new Map(stack.map((el, i) => [el, i]));
+    const rankOf = (el) => {
+      for (let a = parentOf(el); a; a = parentOf(a)) if (rank.has(a)) return rank.get(a);
+      return Infinity;
+    };
+    let best = null;
+    let bestRank = Infinity;
+    let bestArea = 0;
+    const consider = (el, kind, url) => {
+      if (!containsPoint(el, x, y, kind === 'img' ? MIN_IMG : MIN_BG) || !isVisible(el)) return;
+      const r = rankOf(el);
+      if (r === Infinity) return;
+      const rect = el.getBoundingClientRect();
+      const area = rect.width * rect.height;
+      if (r < bestRank || (r === bestRank && area > bestArea)) {
+        best = { kind, el, url };
+        bestRank = r;
+        bestArea = area;
+      }
+    };
+    const roots = [document];
+    for (const el of stack) if (el.shadowRoot) roots.push(el.shadowRoot);
+    for (const root of roots) for (const img of root.querySelectorAll('img')) consider(img, 'img');
+    if (best) return imgHit(best.el, targetLink);
+
+    // 3. CSS background images: on the stack, then hidden from hit testing inside
+    //    the topmost layers.
     for (const el of stack) {
       if (el === document.body || el === document.documentElement) break;
-      const bg = getComputedStyle(el).backgroundImage;
-      const m = bg && bg.match(/url\((['"]?)(.*?)\1\)/);
-      if (!m) continue;
-      const r = el.getBoundingClientRect();
-      if (r.width >= MIN_BG && r.height >= MIN_BG) {
-        const url = toUrl(m[2], document.baseURI);
-        if (url) return { kind: 'bg', el, url: url.href, link: usableLink(el.closest('a[href]') || targetLink) };
+      const url = bgUrl(el);
+      if (url && containsPoint(el, x, y, MIN_BG)) {
+        return { kind: 'bg', el, url, link: usableLink(el.closest('a[href]') || targetLink) };
       }
     }
+    const top = stack.filter((el) => el !== document.body && el !== document.documentElement).slice(0, 3);
+    for (const layer of top) {
+      let n = 0;
+      for (const el of layer.querySelectorAll('*')) {
+        if (++n > 1500) break;
+        const url = bgUrl(el);
+        if (url) consider(el, 'bg', url);
+      }
+    }
+    if (best) return { kind: 'bg', el: best.el, url: best.url, link: usableLink(best.el.closest('a[href]') || targetLink) };
     return null;
   }
 
@@ -171,13 +314,36 @@
         return;
       }
       if (!url) throw new Error('No image found here');
-      if (/^blob:/.test(url)) throw new Error("This image can't be saved (blob URL)");
-      const r = await chrome.runtime.sendMessage({ type: 'download', url, toastId: toast.id, note });
+      let downloadUrl = url;
+      let nameHint;
+      if (/^(blob|data):/.test(url)) {
+        // In-page images: read the bytes here (the page's blob: URLs only work in the page).
+        if (url.startsWith('blob:')) downloadUrl = await blobToDataUrl(await (await fetch(url)).blob());
+        nameHint = nameFor(hit);
+      }
+      const r = await chrome.runtime.sendMessage({ type: 'download', url: downloadUrl, nameHint, toastId: toast.id, note });
       if (!r || !r.ok) throw new Error(r && r.error ? r.error : 'Download failed');
       // The background worker reports completion through a 'toast' message.
     } catch (err) {
       toast.set('error', err && err.message ? err.message : String(err));
     }
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error("Couldn't read this image"));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  /** A file name for images that have no URL of their own. */
+  function nameFor(hit) {
+    const text = (hit.el && (hit.el.getAttribute('alt') || hit.el.getAttribute('title'))) || '';
+    const clean = text.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60);
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+    return clean || `image-${stamp}`;
   }
 
   // --- Toast ------------------------------------------------------------------

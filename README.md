@@ -14,7 +14,8 @@ Both shortcuts can be changed. A small note by the cursor confirms each save.
 - **Saves the full-size image, not the thumbnail.** When a thumbnail links to the bigger version, it follows the link.
 - **Handles image hosts.** Forum thumbnails often link to a page on pixhost, imgbox, imagebam, postimg and so on. Image Grabber loads that page in the background and finds the actual picture, instead of saving the web page as a broken "image".
 - **Never saves a web page by mistake.** If what comes back is HTML, the download is cancelled and you're told why.
-- **Works through carousels and lightboxes**, which often put an invisible layer over the picture.
+- **Works inside lightboxes and zoom viewers**, including ones that zoom on mouse-down, hide the picture from the mouse, or show it from a `blob:` URL. With the shortcut held, the page never sees the click, so the viewer doesn't zoom or close.
+- **Works through carousels**, which often put an invisible layer or a see-through slide over the picture.
 - **Picks the largest size** an image offers (`srcset`, `data-full` and similar attributes), and handles CSS background images.
 - **Forum attachments** such as `attachment.php?id=123` are saved with the right extension.
 - **Never overwrites.** A second `photo.jpg` becomes `photo (1).jpg`.
@@ -45,7 +46,6 @@ Click the toolbar icon:
 
 - Chrome only lets extensions save inside your Downloads folder, so the folder is always under `~/Downloads`. If you want the files somewhere else, a symlink should do it, for example `ln -s ~/Pictures/Refs ~/Downloads/Refs` (untested on every macOS version).
 - Sites that put a "click to continue" page or a captcha before the image (some imagebam and imx.to pages) may only give you the thumbnail. The note by the cursor says when that happens; ⌥-click opens the host's page so you can get the image by hand.
-- Images that only exist inside the page (`blob:` URLs) can't be saved.
 - A few sites block downloads that don't come from their own pages (hotlink protection). Those show "Download failed".
 
 ## Development

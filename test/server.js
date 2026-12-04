@@ -13,9 +13,10 @@ function start() {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
     const p = url.pathname;
-    if (p === '/' || p === '/page.html') {
+    if (p === '/' || p === '/page.html' || p === '/lightbox.html') {
       res.writeHead(200, { 'content-type': 'text/html' });
-      return res.end(fs.readFileSync(path.join(__dirname, 'fixtures', 'page.html')));
+      const file = p === '/lightbox.html' ? 'lightbox.html' : 'page.html';
+      return res.end(fs.readFileSync(path.join(__dirname, 'fixtures', file)));
     }
     if (p.startsWith('/img/') || p.startsWith('/images/')) {
       res.writeHead(200, { 'content-type': 'image/png' });

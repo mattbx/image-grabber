@@ -56,7 +56,7 @@ function notify(job, state, text) {
     .catch(() => {});
 }
 
-async function startDownload({ url, toastId, note }, sender) {
+async function startDownload({ url, nameHint, toastId, note }, sender) {
   const settings = await getSettings();
   const job = {
     url,
@@ -65,6 +65,7 @@ async function startDownload({ url, toastId, note }, sender) {
     frameId: sender.frameId,
     toastId,
     note,
+    nameHint,
   };
   jobsByUrl.set(url, job);
   try {
@@ -94,7 +95,8 @@ chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
     suggest();
     return;
   }
-  const name = fileNameFor(item.filename || item.finalUrl || item.url, mime);
+  const fromUrl = /^data:/.test(item.url) ? '' : item.filename || item.finalUrl || item.url;
+  const name = fileNameFor(job.nameHint || fromUrl, mime);
   job.name = name;
   suggest({ filename: job.folder ? `${job.folder}/${name}` : name, conflictAction: 'uniquify' });
 });
