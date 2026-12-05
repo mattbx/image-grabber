@@ -252,6 +252,7 @@ class Installer(unittest.TestCase):
             r = self.install(browser, data, tty=answers)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             self.assertIn("Copy ID", r.stdout)
+            self.assertIn("paste the ID here (Cmd+V) and press Return", r.stdout)
             manifest = load_json(os.path.join(browser, "NativeMessagingHosts", "io.github.mattbx.image_grabber.json"))
             self.assertEqual(manifest["allowed_origins"], [f"chrome-extension://{ext_id}/"])
 
