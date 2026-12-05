@@ -227,3 +227,7 @@ code {
 .jobs .state.error {
   color: var(--error);
 }
+.steps span.hint {
+  display: block;
+  margin-top: 8px;
+}

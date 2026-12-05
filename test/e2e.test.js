@@ -326,6 +326,7 @@ test('gallery feature is optional: no extra permission at install, setup steps i
   assert.equal(await popup.isVisible('#g-ready'), false);
   assert.equal(await popup.isVisible('#g-allow'), true);
   assert.match(await popup.textContent('#g-cmd'), new RegExp(`--extension-id ${id}$`));
+  assert.equal(await popup.textContent('#g-id'), id);
   await popup.close();
 });
 

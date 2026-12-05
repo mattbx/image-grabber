@@ -6,12 +6,18 @@
   const $ = (id) => document.getElementById(id);
   const INSTALL_URL = 'https://raw.githubusercontent.com/mattbx/image-grabber/main/helper/install.sh';
 
+  $('g-id').textContent = chrome.runtime.id;
   $('g-cmd').textContent = `bash -c "$(curl -fsSL ${INSTALL_URL})" install --extension-id ${chrome.runtime.id}`;
-  $('g-copy').addEventListener('click', async () => {
-    await navigator.clipboard.writeText($('g-cmd').textContent);
-    $('g-copy').textContent = 'Copied';
-    setTimeout(() => ($('g-copy').textContent = 'Copy'), 1500);
-  });
+  function copyButton(button, source) {
+    const label = button.textContent;
+    button.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(source.textContent);
+      button.textContent = 'Copied';
+      setTimeout(() => (button.textContent = label), 1500);
+    });
+  }
+  copyButton($('g-copy-id'), $('g-id'));
+  copyButton($('g-copy'), $('g-cmd'));
 
   async function refresh() {
     const status = await chrome.runtime.sendMessage({ type: 'gallery-status' });

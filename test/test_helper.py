@@ -1,6 +1,7 @@
 """Tests for helper/helper.py and helper/install.sh. Run: python3 -m unittest discover -s test -p 'test_*.py'"""
 import io
 import json
+import shutil
 import os
 import struct
 import subprocess
@@ -181,11 +182,12 @@ class HelperProcess(unittest.TestCase):
 
 
 class Installer(unittest.TestCase):
-    def install(self, browser_dir, data_dir, *args):
+    def install(self, browser_dir, data_dir, *args, tty="/nonexistent"):
         env = dict(
             os.environ,
             IMAGE_GRABBER_BROWSER_DIRS=browser_dir,
             IMAGE_GRABBER_DATA_DIR=data_dir,
+            IMAGE_GRABBER_TTY=tty,
             GALLERY_DL=FAKE_GDL,
         )
         return subprocess.run(
@@ -223,13 +225,43 @@ class Installer(unittest.TestCase):
             manifest = load_json(os.path.join(browser, "NativeMessagingHosts", "io.github.mattbx.image_grabber.json"))
             self.assertEqual(manifest["allowed_origins"], [f"chrome-extension://{ext_id}/"])
 
+    def test_finds_another_copy_of_image_grabber(self):
+        # Loaded from a different folder than the one the installer runs from.
+        with tempfile.TemporaryDirectory() as tmp:
+            browser, data, copy = (os.path.join(tmp, d) for d in ("browser", "data", "other-clone"))
+            os.makedirs(os.path.join(browser, "Profile 1"))
+            os.makedirs(os.path.join(copy, "helper"))
+            shutil.copy(os.path.join(ROOT, "manifest.json"), copy)
+            shutil.copy(os.path.join(ROOT, "helper", "helper.py"), os.path.join(copy, "helper"))
+            ext_id = "e" * 32
+            with open(os.path.join(browser, "Profile 1", "Preferences"), "w", encoding="utf-8") as f:
+                json.dump({"extensions": {"settings": {ext_id: {"path": copy}}}}, f)
+            r = self.install(browser, data)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            manifest = load_json(os.path.join(browser, "NativeMessagingHosts", "io.github.mattbx.image_grabber.json"))
+            self.assertEqual(manifest["allowed_origins"], [f"chrome-extension://{ext_id}/"])
+
+    def test_asks_for_the_id_when_it_cant_find_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            browser, data = os.path.join(tmp, "browser"), os.path.join(tmp, "data")
+            os.makedirs(browser)
+            answers = os.path.join(tmp, "answers")
+            ext_id = "f" * 32
+            with open(answers, "w") as f:
+                f.write(f"not an id\n  {ext_id}  \n")
+            r = self.install(browser, data, tty=answers)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("Copy ID", r.stdout)
+            manifest = load_json(os.path.join(browser, "NativeMessagingHosts", "io.github.mattbx.image_grabber.json"))
+            self.assertEqual(manifest["allowed_origins"], [f"chrome-extension://{ext_id}/"])
+
     def test_without_an_id_it_explains_what_to_do(self):
         with tempfile.TemporaryDirectory() as tmp:
             browser, data = os.path.join(tmp, "browser"), os.path.join(tmp, "data")
             os.makedirs(browser)
             r = self.install(browser, data)
             self.assertNotEqual(r.returncode, 0)
-            self.assertIn("setup command shown there", r.stderr)
+            self.assertIn("paste the ID from the Image Grabber popup", r.stderr)
 
     def test_rejects_malformed_id_and_uninstalls(self):
         with tempfile.TemporaryDirectory() as tmp:

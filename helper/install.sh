@@ -15,6 +15,7 @@
 set -euo pipefail
 
 HOST_NAME="io.github.mattbx.image_grabber"
+TTY="${IMAGE_GRABBER_TTY:-/dev/tty}" # where questions are answered (tests point this at a file)
 RAW_BASE="${IMAGE_GRABBER_RAW_BASE:-https://raw.githubusercontent.com/mattbx/image-grabber/main}"
 
 say() { printf '%s\n' "$*"; }
@@ -92,7 +93,7 @@ find_python() {
 ask() {
   [ "$YES" = 1 ] && return 0
   local answer
-  if [ -r /dev/tty ]; then read -r -p "$1 [Y/n] " answer < /dev/tty || answer=n; else answer=n; fi
+  if [ -r "$TTY" ]; then read -r -p "$1 [Y/n] " answer < "$TTY" || answer=n; else answer=n; fi
   [[ -z "$answer" || "$answer" =~ ^[Yy] ]]
 }
 
@@ -146,27 +147,45 @@ step "3. Browsers"
 EXT_DIR=""
 if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/../manifest.json" ]; then EXT_DIR="$(cd "$SCRIPT_DIR/.." && pwd -P)"; fi
 
-for b in "${BROWSERS[@]}"; do
-  mkdir -p "$b/NativeMessagingHosts"
-  "$PY" - "$b" "$HOST_NAME" "$WRAPPER" "$EXT_DIR" "${IDS[@]+"${IDS[@]}"}" <<'PYEOF'
+register() {
+  local b
+  for b in "${BROWSERS[@]}"; do
+    mkdir -p "$b/NativeMessagingHosts"
+    "$PY" - "$b" "$HOST_NAME" "$WRAPPER" "$EXT_DIR" "${IDS[@]+"${IDS[@]}"}" <<'PYEOF'
 import glob, json, os, sys
 browser, name, wrapper, ext_dir, *ids = sys.argv[1:]
 ids = set(ids)
+
+def same_dir(a, b):
+    a, b = os.path.realpath(a), os.path.realpath(b)
+    return a == b or (sys.platform == "darwin" and a.lower() == b.lower())  # macOS ignores case
+
+def is_image_grabber(path):
+    try:
+        with open(os.path.join(path, "manifest.json"), encoding="utf-8") as f:
+            m = json.load(f)
+        return m.get("name") == "Image Grabber" and os.path.isfile(os.path.join(path, "helper", "helper.py"))
+    except (OSError, ValueError):
+        return False
+
 if ext_dir:
     # Unpacked extensions are listed in each profile's (Secure) Preferences with their folder.
+    # Match this folder, or any other copy of Image Grabber loaded unpacked.
     for pref in glob.glob(os.path.join(browser, "*", "Preferences")) + glob.glob(os.path.join(browser, "*", "Secure Preferences")):
         try:
-            settings = json.load(open(pref, encoding="utf-8")).get("extensions", {}).get("settings", {})
+            with open(pref, encoding="utf-8") as f:
+                settings = json.load(f).get("extensions", {}).get("settings", {})
         except (OSError, ValueError):
             continue
         for ext_id, info in settings.items():
             path = info.get("path") if isinstance(info, dict) else None
-            if path and os.path.isabs(path) and os.path.realpath(path) == os.path.realpath(ext_dir):
+            if path and os.path.isabs(path) and (same_dir(path, ext_dir) or is_image_grabber(path)):
                 ids.add(ext_id)
 target = os.path.join(browser, "NativeMessagingHosts", name + ".json")
 try:  # keep extensions registered earlier
-    for origin in json.load(open(target)).get("allowed_origins", []):
-        ids.add(origin.split("://", 1)[-1].strip("/"))
+    with open(target) as f:
+        for origin in json.load(f).get("allowed_origins", []):
+            ids.add(origin.split("://", 1)[-1].strip("/"))
 except (OSError, ValueError):
     pass
 if not ids:
@@ -178,15 +197,33 @@ manifest = {
     "type": "stdio",
     "allowed_origins": sorted(f"chrome-extension://{i}/" for i in ids),
 }
-json.dump(manifest, open(target, "w"), indent=2)
+with open(target, "w") as f:
+    json.dump(manifest, f, indent=2)
 print(f"  {os.path.basename(browser.rstrip('/'))}: {', '.join(sorted(ids))}")
 PYEOF
-done
+  done
+  REGISTERED=0
+  for b in "${BROWSERS[@]}"; do
+    if [ -f "$b/NativeMessagingHosts/$HOST_NAME.json" ]; then REGISTERED=1; fi
+  done
+}
 
-REGISTERED=0
-for b in "${BROWSERS[@]}"; do [ -f "$b/NativeMessagingHosts/$HOST_NAME.json" ] && REGISTERED=1; done
+register
+if [ "$REGISTERED" = 0 ] && [ "$YES" = 0 ] && [ -r "$TTY" ]; then
+  # Couldn't find it by itself: ask for the ID the popup shows.
+  say "Couldn't find Image Grabber in your browser by itself."
+  say "Open the Image Grabber popup, open \"Whole galleries\", and click \"Copy ID\"."
+  exec 3< "$TTY"
+  for _ in 1 2 3; do
+    read -r -p "Paste the ID here and press Return: " id <&3 2>/dev/null || break
+    id="$(printf '%s' "$id" | tr -d '[:space:]')"
+    if [[ "$id" =~ ^[a-p]{32}$ ]]; then IDS+=("$id"); register; break; fi
+    say "That doesn't look like an extension ID (32 letters, a to p)."
+  done
+  exec 3<&-
+fi
 if [ "$REGISTERED" = 0 ]; then
-  fail "Couldn't find Image Grabber in your browser. Open its settings popup, and use the setup command shown there (it includes the extension's ID)."
+  fail "Couldn't find Image Grabber in your browser. Run this again and paste the ID from the Image Grabber popup when asked."
 fi
 
 step "Done"

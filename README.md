@@ -60,7 +60,7 @@ Image Grabber can also hand a whole gallery to [gallery-dl](https://github.com/m
 This is off until you set it up, and nothing else changes if you don't. Chrome extensions can't run programs themselves, so a small helper does it for them. One-time setup (macOS or Linux):
 
 1. In the Image Grabber popup, open **Whole galleries (gallery-dl)** and click **Allow Image Grabber to use the helper**.
-2. Double-click **`helper/Install gallery helper.command`** in the Image Grabber folder. The first time, macOS may make you right-click it and choose **Open**. Or paste the command shown in the popup into Terminal.
+2. Double-click **`helper/Install gallery helper.command`** in the Image Grabber folder. The first time, macOS may make you right-click it and choose **Open**. If it asks for Image Grabber's ID, click **Copy ID** in the popup and paste it in. (Once the repository is public, you can instead paste the command shown in the popup into Terminal.)
    The installer uses your gallery-dl if you have one, or offers to install it with Homebrew. It then registers the helper with Chrome (and Brave, Edge, Arc, Vivaldi or Chromium if you have them).
 3. Click **Check again** in the popup.
 
