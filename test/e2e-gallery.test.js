@@ -8,11 +8,12 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const { start } = require('./server.js');
+const { watchServiceWorker } = require('./sw-errors.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const FAKE_GDL = path.join(__dirname, 'fixtures', 'fake-gallery-dl');
 
-let server, base, context, worker, page, extId, userDir, dataDir, downloadsRoot, extDir;
+let server, base, context, worker, page, extId, userDir, dataDir, downloadsRoot, extDir, swWatch;
 
 // The permission is optional (asked for in the popup). Tests can't click Chrome's
 // prompt, so they load a copy of the extension with it granted up front.
@@ -52,9 +53,10 @@ test.before(async () => {
   context = await chromium.launchPersistentContext(userDir, {
     headless: true,
     ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chromium' }),
-    args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`],
+    args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`, '--remote-debugging-port=0'],
   });
   worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
+  swWatch = await watchServiceWorker(userDir);
   extId = new URL(worker.url()).host;
   await sleep(500);
   for (const p of context.pages()) if (p.url().startsWith('chrome-extension://')) await p.close();
@@ -70,6 +72,7 @@ test.before(async () => {
 });
 
 test.after(async () => {
+  await swWatch?.close();
   await context?.close();
   server?.close();
   fs.rmSync(downloadsRoot, { recursive: true, force: true });
@@ -159,3 +162,12 @@ test('the right-click menu item exists once set up', async () => {
   );
   assert.equal(ok, true);
 });
+
+test('the extension logged no errors (e.g. unchecked runtime.lastError)', async () => {
+  await sleepMs(300);
+  assert.deepEqual(swWatch.errors, []);
+});
+
+function sleepMs(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}

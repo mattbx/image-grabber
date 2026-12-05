@@ -7,11 +7,12 @@ const os = require('os');
 const path = require('path');
 const { chromium } = require('playwright');
 const { start } = require('./server.js');
+const { watchServiceWorker } = require('./sw-errors.js');
 
 const EXT = path.resolve(__dirname, '..');
 const MOD = 'Meta'; // the default "save" modifier (Cmd on a Mac)
 
-let server, base, context, worker, page, downloadDir;
+let server, base, context, worker, page, downloadDir, swWatch;
 
 test.before(async () => {
   server = await start();
@@ -31,11 +32,13 @@ test.before(async () => {
     args: [
       `--disable-extensions-except=${EXT}`,
       `--load-extension=${EXT}`,
+      '--remote-debugging-port=0',
       // Image-host addresses go to the local fixture server; no real site is contacted.
       `--host-resolver-rules=MAP t3.pixhost.cc 127.0.0.1:${server.address().port}, MAP img3.pixhost.cc 127.0.0.1:${server.address().port}`,
     ],
   });
   worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
+  swWatch = await watchServiceWorker(userDir);
   // Close the settings tab the extension opens on install.
   await new Promise((r) => setTimeout(r, 500));
   for (const p of context.pages()) if (p.url().startsWith('chrome-extension://')) await p.close();
@@ -50,6 +53,7 @@ test.before(async () => {
 });
 
 test.after(async () => {
+  await swWatch?.close();
   await context?.close();
   server?.close();
 });
@@ -324,3 +328,12 @@ test('gallery feature is optional: no extra permission at install, setup steps i
   assert.match(await popup.textContent('#g-cmd'), new RegExp(`--extension-id ${id}$`));
   await popup.close();
 });
+
+test('the extension logged no errors (e.g. unchecked runtime.lastError)', async () => {
+  await sleepMs(300);
+  assert.deepEqual(swWatch.errors, []);
+});
+
+function sleepMs(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}

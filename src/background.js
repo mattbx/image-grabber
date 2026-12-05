@@ -88,11 +88,15 @@ chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
 
   const mime = (item.mime || '').toLowerCase();
   if (mime.includes('html')) {
-    chrome.downloads.cancel(item.id).catch(() => {});
-    chrome.downloads.erase({ id: item.id }).catch(() => {});
-    jobsById.delete(item.id);
-    notify(job, 'error', 'That link is a web page, not an image');
+    // Answer Chrome first: once the download is cancelled and erased, a late
+    // suggest() fails with "Invalid downloadId".
     suggest();
+    jobsById.delete(item.id);
+    chrome.downloads
+      .cancel(item.id)
+      .then(() => chrome.downloads.erase({ id: item.id }))
+      .catch(() => {});
+    notify(job, 'error', 'That link is a web page, not an image');
     return;
   }
   const fromUrl = /^data:/.test(item.url) ? '' : item.filename || item.finalUrl || item.url;
