@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 
 // Calm abstract "photos": a soft sky, a sun and two layers of hills.
 export const PHOTOS = [
@@ -17,7 +17,7 @@ export const Photo: React.FC<{ index: number; width: number; height: number; rad
   radius = 10,
 }) => {
   const p = PHOTOS[index];
-  const id = `sky-${index}`;
+  const id = `sky-${index}-${useId().replace(/:/g, "")}`;
   return (
     <svg width={width} height={height} viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" style={{ display: "block", borderRadius: radius }}>
       <defs>
