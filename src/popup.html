@@ -6,27 +6,33 @@
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <h1>Image Grabber</h1>
+    <header>
+      <svg class="logo" viewBox="0 0 128 128" aria-hidden="true">
+        <rect class="logo-tile" x="4" y="4" width="120" height="120" rx="28" />
+        <path class="logo-glyph" d="M95.92 73.59 81.26 88.26a3.67 3.67 0 0 1-5.2-5.2l8.41-8.4H64A33.04 33.04 0 0 1 31 41.67a3.67 3.67 0 0 1 7.33 0A25.7 25.7 0 0 0 64 67.33h20.47l-8.41-8.4a3.67 3.67 0 0 1 5.2-5.2l14.66 14.66a3.67 3.67 0 0 1 0 5.2Z" />
+      </svg>
+      <h1>Image Grabber</h1>
+    </header>
 
-    <form id="folder-form">
+    <form id="folder-form" class="card">
       <label for="folder">Save images to</label>
       <div class="path">
         <span class="prefix">Downloads/</span>
         <input id="folder" list="recent" autocomplete="off" spellcheck="false" placeholder="(Downloads itself)" />
         <datalist id="recent"></datalist>
       </div>
-      <p class="hint" id="folder-hint"></p>
       <div id="recent-chips" class="chips"></div>
+      <p class="hint" id="folder-hint"></p>
     </form>
 
-    <fieldset>
+    <fieldset class="card">
       <legend>Shortcuts</legend>
       <label class="row">
         <span>Save image</span>
         <select id="saveCombo"></select>
       </label>
       <label class="row">
-        <span>Open image in new tab</span>
+        <span>Open in new tab</span>
         <select id="openCombo"></select>
       </label>
       <label class="check">
@@ -36,7 +42,7 @@
       <p class="hint error" id="combo-error" hidden>Pick two different shortcuts.</p>
     </fieldset>
 
-    <details>
+    <details class="card">
       <summary>Image hosting sites</summary>
       <p class="hint">
         When a thumbnail links to one of these sites, Image Grabber opens the site's page in the background and finds the
@@ -46,8 +52,8 @@
       <button type="button" id="reset-hosts" class="link">Reset to the built-in list</button>
     </details>
 
-    <details id="gallery">
-      <summary>Whole galleries (gallery-dl)</summary>
+    <details id="gallery" class="card">
+      <summary>Galleries (gallery-dl)</summary>
       <div id="g-setup" hidden>
         <p class="hint">
           Download a whole gallery from the right-click menu, using
@@ -66,7 +72,9 @@
             <span class="hint">Or paste this into Terminal instead:</span>
             <span class="cmd"><code id="g-cmd"></code><button type="button" id="g-copy">Copy</button></span>
           </li>
-          <li><button type="button" id="g-check">Check again</button> <span id="g-check-result" class="hint"></span></li>
+          <li>
+            <span class="check-row"><span id="g-check-result" class="hint"></span><button type="button" id="g-check">Check again</button></span>
+          </li>
         </ol>
       </div>
       <div id="g-ready" hidden>

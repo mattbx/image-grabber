@@ -388,10 +388,11 @@
     host.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483647;';
     const root = host.attachShadow({ mode: 'open' });
     root.innerHTML = `<style>
-      .t{position:fixed;max-width:320px;padding:6px 10px;border-radius:8px;font:500 12px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      .t{position:fixed;max-width:320px;padding:6px 10px;border-radius:18px;font:500 12px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
          color:#fff;background:rgba(28,28,30,.92);box-shadow:0 4px 14px rgba(0,0,0,.3);transform:translate(12px,12px);
          white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .25s}
-      .ok{background:rgba(22,128,61,.95)} .warn{background:rgba(180,110,0,.95)} .error{background:rgba(190,30,45,.95)}
+      .ok{background:rgba(22,128,84,.95)} .warn{background:rgba(214,88,3,.95)} .error{background:rgba(210,51,83,.95)}
+      @media (prefers-color-scheme:dark){.ok{background:rgba(22,128,61,.95)} .warn{background:rgba(180,110,0,.95)} .error{background:rgba(190,30,45,.95)}}
       .gone{opacity:0}
     </style>`;
     (document.body || document.documentElement).appendChild(host);

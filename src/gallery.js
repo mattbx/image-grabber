@@ -52,7 +52,7 @@ async function publishJobs() {
     .slice(0, MAX_JOBS_SHOWN)
     .map(({ port, toast, ...rest }) => rest);
   const running = list.filter((j) => j.state === 'running').length;
-  chrome.action.setBadgeBackgroundColor({ color: '#0a66d8' });
+  chrome.action.setBadgeBackgroundColor({ color: '#1d1d1f' });
   chrome.action.setBadgeText({ text: running ? String(running) : '' });
   await chrome.storage.session.set({ galleryJobs: list });
 }

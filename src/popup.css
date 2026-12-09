@@ -1,21 +1,26 @@
+/* Design: Figma "Image Grabber – UI" (Color variables, Light and Dark modes). */
 :root {
   color-scheme: light dark;
   --fg: #1d1d1f;
   --muted: #6e6e73;
   --bg: #fff;
-  --field: #f2f2f7;
-  --border: #d2d2d7;
-  --accent: #0a66d8;
+  --bg-inverse: #1d1d1f;
+  --fg-inverse: #f7f7f8;
+  --field: rgba(226, 226, 229, 0.52);
+  --border: #e1e1e5;
+  --accent: #1d1d1f;
   --error: #c4112f;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --fg: #f5f5f7;
+    --fg: #dedee1;
     --muted: #a1a1a6;
-    --bg: #1c1c1e;
-    --field: #2c2c2e;
-    --border: #3a3a3c;
-    --accent: #4c9bff;
+    --bg: #141415;
+    --bg-inverse: #dedee1;
+    --fg-inverse: #141415;
+    --field: #29292e;
+    --border: #38383c;
+    --accent: #f7f7f8;
     --error: #ff6b81;
   }
 }
@@ -23,27 +28,82 @@
   box-sizing: border-box;
 }
 body {
-  width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 356px;
   margin: 0;
-  padding: 14px 16px 12px;
+  padding: 16px;
   font: 13px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color: var(--fg);
   background: var(--bg);
+  accent-color: var(--bg-inverse);
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 5px;
+}
+.logo {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.logo-tile {
+  fill: var(--bg-inverse);
+}
+.logo-glyph {
+  fill: var(--fg-inverse);
 }
 h1 {
-  margin: 0 0 12px;
-  font-size: 15px;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+/* Each section is a card. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+details.card:not([open]) {
+  gap: 0;
+}
+details.card[open] > * + * {
+  margin-top: 0;
+}
+label,
+legend,
+summary {
+  display: block;
   font-weight: 600;
 }
-label {
-  display: block;
-  font-weight: 500;
+#folder-form > label,
+legend,
+summary {
+  font-size: 14px;
+  letter-spacing: -0.02em;
+}
+legend {
+  float: left; /* keeps the legend inside the card's padding */
+  width: 100%;
+  padding: 0;
+}
+summary {
+  display: list-item;
+  cursor: pointer;
 }
 .path {
   display: flex;
   align-items: center;
-  margin-top: 6px;
-  border: 1px solid var(--border);
+  margin-top: 2px;
+  border: 1px solid transparent;
   border-radius: 7px;
   background: var(--field);
   overflow: hidden;
@@ -52,13 +112,13 @@ label {
   border-color: var(--accent);
 }
 .prefix {
-  padding: 6px 0 6px 8px;
+  padding: 9px 0 9px 10px;
   color: var(--muted);
 }
 .path input {
   flex: 1;
   min-width: 0;
-  padding: 6px 8px 6px 1px;
+  padding: 9px 10px 9px 1px;
   border: 0;
   outline: 0;
   font: inherit;
@@ -66,8 +126,9 @@ label {
   background: transparent;
 }
 .hint {
-  margin: 6px 0 0;
+  margin: 0;
   font-size: 12px;
+  font-weight: 400;
   color: var(--muted);
 }
 .hint.error {
@@ -77,7 +138,10 @@ label {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-top: 8px;
+  margin-top: 2px;
+}
+.chips:empty {
+  display: none;
 }
 .chips button {
   padding: 2px 8px;
@@ -90,86 +154,119 @@ label {
   cursor: pointer;
 }
 .chips button[aria-pressed='true'] {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-fieldset {
-  margin: 14px 0 0;
-  padding: 0;
-  border: 0;
-}
-legend {
-  margin-bottom: 6px;
-  padding: 0;
-  font-weight: 500;
+  border-color: var(--bg-inverse);
+  color: var(--fg-inverse);
+  background: var(--bg-inverse);
 }
 .row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  margin: 4px 0;
+  margin: 0;
   font-weight: 400;
+}
+.row span {
+  flex: 1;
+  white-space: nowrap;
+}
+fieldset .row + .row {
+  margin-top: 2px;
 }
 select,
 textarea {
   font: inherit;
   color: inherit;
-  background: var(--field);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  background-color: var(--field);
+  border: 1px solid transparent;
+  border-radius: 7px;
 }
 select {
-  max-width: 190px;
-  padding: 3px 4px;
+  width: 186px;
+  padding: 9px 30px 9px 10px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236e6e73' stroke-width='1.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+select:focus-visible,
+textarea:focus-visible {
+  outline: 0;
+  border-color: var(--accent);
 }
 .check {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 8px;
+  margin-top: 2px;
   font-weight: 400;
 }
-details {
-  margin-top: 14px;
-}
-summary {
-  cursor: pointer;
-  font-weight: 500;
+.check select {
+  width: 100px;
+  margin-left: auto;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 textarea {
   width: 100%;
-  margin-top: 6px;
-  padding: 6px;
+  padding: 8px 10px;
   font: 12px/1.4 ui-monospace, Menlo, monospace;
   resize: vertical;
 }
 .link {
-  margin-top: 4px;
+  align-self: flex-start;
   padding: 0;
   border: 0;
   font: inherit;
   font-size: 12px;
   color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
   background: none;
   cursor: pointer;
 }
 .status {
   min-height: 1.4em;
-  margin: 10px 0 0;
+  margin: 5px 0 0;
   font-size: 12px;
+  text-align: right;
   color: var(--muted);
 }
 
+/* Galleries (gallery-dl) */
+#g-setup,
+#g-ready {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#g-setup[hidden],
+#g-ready[hidden] {
+  display: none;
+}
+.hint a {
+  color: inherit;
+}
 .steps {
-  margin: 8px 0 0;
-  padding-left: 18px;
+  margin: 0;
+  padding-left: 16px;
   font-size: 12px;
 }
 .steps li {
   margin-bottom: 8px;
 }
+.steps li:last-child {
+  margin-bottom: 0;
+}
+.check-row > span {
+  flex: 1;
+}
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 button:not(.link):not(.chips button) {
+  flex: none;
   padding: 3px 9px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -191,18 +288,21 @@ code {
 .cmd code {
   flex: 1;
   min-width: 0;
-  max-height: 4.4em;
+  max-height: 9.8em;
   overflow: auto;
-  padding: 4px 6px;
+  padding: 6px 8px;
   border-radius: 6px;
   background: var(--field);
   word-break: break-all;
   user-select: all;
 }
 .jobs {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   padding: 0;
   list-style: none;
+}
+.jobs:empty {
+  display: none;
 }
 .jobs li {
   display: flex;
@@ -226,8 +326,4 @@ code {
 }
 .jobs .state.error {
   color: var(--error);
-}
-.steps span.hint {
-  display: block;
-  margin-top: 8px;
 }

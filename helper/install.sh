@@ -212,7 +212,7 @@ register
 if [ "$REGISTERED" = 0 ] && [ "$YES" = 0 ] && [ -r "$TTY" ]; then
   # Couldn't find it by itself: ask for the ID the popup shows.
   say "Couldn't find Image Grabber in your browser by itself."
-  say "Open the Image Grabber popup, open \"Whole galleries\", and click \"Copy ID\"."
+  say "Open the Image Grabber popup, open \"Galleries\", and click \"Copy ID\"."
   say "Then paste the ID here (Cmd+V) and press Return."
   exec 3< "$TTY"
   for _ in 1 2 3; do
