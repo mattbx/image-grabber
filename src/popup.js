@@ -41,9 +41,10 @@
 
   async function setFolder(raw) {
     const folder = sanitizeFolder(raw);
-    const recentFolders = [folder, ...settings.recentFolders.filter((f) => f !== folder)]
-      .filter(Boolean)
-      .slice(0, MAX_RECENT);
+    // A folder already in the list keeps its place; a new one goes first.
+    const recentFolders = settings.recentFolders.includes(folder)
+      ? settings.recentFolders
+      : [folder, ...settings.recentFolders].filter(Boolean).slice(0, MAX_RECENT);
     await save({ folder, recentFolders }, folder ? `Saving to Downloads/${folder}` : 'Saving to Downloads');
     renderFolder();
   }

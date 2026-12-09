@@ -312,6 +312,30 @@ test.describe('album site', () => {
   }
 });
 
+// --- Popup ---------------------------------------------------------------------------
+
+test('choosing a recent folder keeps the chips in the same order', async () => {
+  const id = new URL(worker.url()).host;
+  const before = await worker.evaluate(() => chrome.storage.sync.get(['folder', 'recentFolders']));
+  await worker.evaluate(() => chrome.storage.sync.set({ folder: 'Alpha', recentFolders: ['Alpha', 'Beta', 'Gamma'] }));
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${id}/src/popup.html`);
+  await popup.waitForSelector('#recent-chips button');
+  await popup.click('#recent-chips button:nth-child(2)');
+  await popup.waitForFunction(() => document.querySelector('#recent-chips button:nth-child(2)').getAttribute('aria-pressed') === 'true');
+  const chips = await popup.$$eval('#recent-chips button', (bs) => bs.map((b) => [b.textContent, b.getAttribute('aria-pressed')]));
+  assert.deepEqual(chips, [['Alpha', 'false'], ['Beta', 'true'], ['Gamma', 'false']]);
+  const stored = await worker.evaluate(() => chrome.storage.sync.get(['folder', 'recentFolders']));
+  assert.deepEqual(stored, { folder: 'Beta', recentFolders: ['Alpha', 'Beta', 'Gamma'] });
+  // A new folder typed in goes first.
+  await popup.fill('#folder', 'Delta');
+  await popup.press('#folder', 'Enter');
+  await popup.waitForFunction(() => document.querySelector('#recent-chips button').textContent === 'Delta');
+  assert.deepEqual(await popup.$$eval('#recent-chips button', (bs) => bs.map((b) => b.textContent)), ['Delta', 'Alpha', 'Beta', 'Gamma']);
+  await popup.close();
+  await worker.evaluate((b) => chrome.storage.sync.set(b), { folder: before.folder ?? 'Image Grabber', recentFolders: before.recentFolders ?? [] });
+});
+
 // --- Optional gallery-dl feature, before setup ---------------------------------------
 
 test('gallery feature is optional: no extra permission at install, setup steps in the popup', async () => {
