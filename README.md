@@ -7,7 +7,7 @@ A Chrome extension for saving single images from forums and image galleries in o
 
 Both shortcuts can be changed. A small note by the cursor confirms each save.
 
-![Cmd+click saves a thumbnail's full image, Cmd+click inside a lightbox saves without zooming, Option+click opens the full image in a new tab](docs/demo.gif)
+![Open Image Grabber from the toolbar, pick a folder, then Cmd+click images to save them into it](docs/demo.gif)
 
 ## What it does for you
 
@@ -81,7 +81,8 @@ npm test             # unit tests (JavaScript helpers, and the Python gallery he
 npm run test:e2e     # loads the extension into Chromium: fake forum pages, and gallery-dl via the real helper
 npm run icons        # re-render icons/*.png from icons/icon.svg
 npm run zip          # dist/image-grabber-<version>.zip
-node scripts/demo/record.js   # re-record docs/demo.gif and the store images (needs ffmpeg)
+node scripts/demo/record.js   # re-record the store images and popup shots (needs ffmpeg)
+cd video && npm run render && npm run gif   # re-render docs/demo.gif and docs/demo.mp4 (Remotion)
 ```
 
 The end-to-end test needs Playwright (`npm install --no-save playwright && npx playwright install chromium`).

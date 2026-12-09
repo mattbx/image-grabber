@@ -1,4 +1,5 @@
-// Records docs/demo.gif: the real extension on a fake forum post.
+// Records the real extension on a fake forum post: the store images, the popup shots and a
+// recorded GIF (written to a temp folder; the README's docs/demo.gif comes from video/).
 // Run: node scripts/demo/record.js   (needs ffmpeg; set CHROMIUM_PATH to pick a Chromium build)
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
@@ -207,14 +208,14 @@ async function main() {
   await context.close();
   server.close();
 
-  const out = path.join(ROOT, 'docs', 'demo.gif');
+  const out = path.join(tmp, 'demo-recorded.gif');
   const palette = path.join(tmp, 'palette.png');
   const vf = 'fps=12,scale=800:-1:flags=lanczos';
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '12', '-i', path.join(framesDir, 'f%04d.png'), '-vf', `${vf},palettegen=stats_mode=diff`, palette]);
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '12', '-i', path.join(framesDir, 'f%04d.png'), '-i', palette, '-lavfi', `${vf} [x]; [x][1:v] paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`, out]);
   await storeAssets(keyFrames);
   const saved = fs.readdirSync(path.join(downloads, 'Trip photos'));
-  console.log(`${frame} frames -> ${path.relative(ROOT, out)} (${Math.round(fs.statSync(out).size / 1024)} KB); saved: ${saved.join(', ')}`);
+  console.log(`${frame} frames -> ${out} (${Math.round(fs.statSync(out).size / 1024)} KB); saved: ${saved.join(', ')}`);
 }
 
 // Chrome Web Store images: 1280x800 screenshots with a caption, and the 440x280 promo tile.
