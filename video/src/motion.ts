@@ -22,7 +22,7 @@ export const keyframes = <K extends string>(frame: number, keys: Array<{ f: numb
 
 // Press 0..1..0 around a click frame.
 export const press = (frame: number, at: number) =>
-  interpolate(frame, [at - 3, at, at + 6], [0, 1, 0], clamp);
+  interpolate(frame, [at - 2, at, at + 4], [0, 1, 0], clamp);
 
 export type Cam = { x: number; y: number; s: number };
 // Camera: canvas point (x,y) goes to the frame centre, zoomed by s.

@@ -10,34 +10,34 @@ import { Caption } from "../parts/Caption";
 
 // Where the "Wallpapers" chip sits in window coordinates.
 export const CHIP = { x: POPUP.x + 152, y: POPUP.y + 163 };
-const CLICK_ICON = 58;
-const CLICK_CHIP = 138;
-const CLICK_AWAY = 200;
+const CLICK_ICON = 32;
+const CLICK_CHIP = 72;
+const CLICK_AWAY = 116;
 
 // Open Image Grabber from the toolbar and pick a recent folder.
 export const PickFolder: React.FC = () => {
   const f = useCurrentFrame();
   const cam = keyframes(f, [
     { f: 0, x: 960, y: 540, s: 1 },
-    { f: 62, x: 960, y: 540, s: 1 },
-    { f: 100, x: 1200, y: 440, s: 1.75 },
-    { f: 196, x: 1200, y: 440, s: 1.75 },
-    { f: 234, x: 960, y: 540, s: 1 },
+    { f: 33, x: 960, y: 540, s: 1 },
+    { f: 58, x: 1200, y: 440, s: 1.75 },
+    { f: 112, x: 1200, y: 440, s: 1.75 },
+    { f: 138, x: 960, y: 540, s: 1 },
   ]);
   const cur = keyframes(f, [
     { f: 0, x: 760, y: 640, o: 0 },
-    { f: 14, x: 760, y: 640, o: 1 },
-    { f: 54, x: EXT_ICON.x + 2, y: EXT_ICON.y + 4, o: 1 },
-    { f: 104, x: EXT_ICON.x + 2, y: EXT_ICON.y + 4, o: 1 },
-    { f: 134, x: CHIP.x, y: CHIP.y, o: 1 },
-    { f: 170, x: CHIP.x, y: CHIP.y, o: 1 },
-    { f: 198, x: 760, y: 150, o: 1 },
+    { f: 6, x: 760, y: 640, o: 1 },
+    { f: 29, x: EXT_ICON.x + 2, y: EXT_ICON.y + 4, o: 1 },
+    { f: 48, x: EXT_ICON.x + 2, y: EXT_ICON.y + 4, o: 1 },
+    { f: 69, x: CHIP.x, y: CHIP.y, o: 1 },
+    { f: 94, x: CHIP.x, y: CHIP.y, o: 1 },
+    { f: 113, x: 760, y: 150, o: 1 },
   ]);
   const clickPress = press(f, CLICK_ICON) + press(f, CLICK_CHIP) + press(f, CLICK_AWAY);
-  const open = tween(f, CLICK_ICON + 2, CLICK_ICON + 16) * (1 - tween(f, CLICK_AWAY + 2, CLICK_AWAY + 12));
-  const pick = tween(f, CLICK_CHIP + 2, CLICK_CHIP + 12);
-  const saved = tween(f, CLICK_CHIP + 10, CLICK_CHIP + 20) * (1 - tween(f, CLICK_CHIP + 50, CLICK_CHIP + 60));
-  const caption = tween(f, 70, 86) * (1 - tween(f, 186, 200));
+  const open = tween(f, CLICK_ICON + 1, CLICK_ICON + 10) * (1 - tween(f, CLICK_AWAY + 1, CLICK_AWAY + 8));
+  const pick = tween(f, CLICK_CHIP + 1, CLICK_CHIP + 7);
+  const saved = tween(f, CLICK_CHIP + 5, CLICK_CHIP + 11) * (1 - tween(f, CLICK_CHIP + 32, CLICK_CHIP + 38));
+  const caption = tween(f, 38, 48) * (1 - tween(f, 108, 116));
 
   return (
     <Stage
