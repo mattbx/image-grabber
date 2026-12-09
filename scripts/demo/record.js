@@ -188,6 +188,22 @@ async function main() {
   await keep(tab, 'open');
   await shot(tab, 22);
 
+  // The popup, light and dark (README and the fourth store screenshot).
+  await worker.evaluate(() =>
+    chrome.storage.sync.set({ folder: 'Trip photos', recentFolders: ['Trip photos', 'Wallpapers', 'Forum saves'], openInBackground: true })
+  );
+  const extId = new URL(worker.url()).host;
+  const popup = await context.newPage();
+  for (const scheme of ['light', 'dark']) {
+    await popup.emulateMedia({ colorScheme: scheme });
+    await popup.setViewportSize({ width: 356, height: 100 }); // fullPage grows to the content
+    await popup.goto(`chrome-extension://${extId}/src/popup.html`);
+    await popup.waitForSelector('#recent-chips button');
+    const buf = await popup.screenshot({ type: 'png', fullPage: true, scale: 'device' });
+    fs.writeFileSync(path.join(ROOT, 'docs', `popup-${scheme}.png`), buf);
+    keyFrames[`popup-${scheme}`] = buf;
+  }
+
   await context.close();
   server.close();
 
@@ -202,6 +218,7 @@ async function main() {
 }
 
 // Chrome Web Store images: 1280x800 screenshots with a caption, and the 440x280 promo tile.
+// Colours follow the popup's design (Figma "Image Grabber – UI").
 async function storeAssets(frames) {
   const dir = path.join(ROOT, 'docs', 'store');
   fs.mkdirSync(dir, { recursive: true });
@@ -213,20 +230,32 @@ async function storeAssets(frames) {
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const font = "-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
+  const bg = 'background:#f2f2f4;color:#1d1d1f';
+  const sub = 'color:#6e6e73';
+  const data = (buf) => `data:image/png;base64,${buf.toString('base64')}`;
   let i = 1;
-  for (const [name, [title, sub]] of Object.entries(captions)) {
-    const img = `data:image/png;base64,${frames[name].toString('base64')}`;
-    await page.setContent(`<body style="margin:0;width:1280px;height:800px;background:linear-gradient(160deg,#3b8bff,#0a4fb8);font-family:${font};color:#fff;text-align:center;overflow:hidden">
-      <div style="padding-top:44px;font-size:40px;font-weight:700">${title}</div>
-      <div style="margin-top:8px;font-size:21px;opacity:.85">${sub}</div>
-      <img src="${img}" style="margin-top:34px;width:960px;height:560px;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.35)"></body>`);
+  for (const [name, [title, line]] of Object.entries(captions)) {
+    await page.setContent(`<body style="margin:0;width:1280px;height:800px;${bg};font-family:${font};text-align:center;overflow:hidden">
+      <div style="padding-top:44px;font-size:40px;font-weight:700;letter-spacing:-0.03em">${title}</div>
+      <div style="margin-top:8px;font-size:21px;${sub}">${line}</div>
+      <img src="${data(frames[name])}" style="margin-top:34px;width:960px;height:560px;border-radius:14px;border:1px solid #e1e1e5;box-shadow:0 20px 60px rgba(0,0,0,.12)"></body>`);
     await page.screenshot({ path: path.join(dir, `screenshot-${i++}.png`) });
   }
-  const icon = fs.readFileSync(path.join(ROOT, 'icons', 'icon.svg'), 'utf8').replace('<svg ', '<svg width="120" height="120" ');
+  // Fourth: the popup in light and dark.
+  const pop = (buf) => `<img src="${data(buf)}" style="width:356px;border-radius:16px;border:1px solid #e1e1e5;box-shadow:0 20px 60px rgba(0,0,0,.14)">`;
+  await page.setContent(`<body style="margin:0;width:1280px;height:800px;${bg};font-family:${font};display:flex;align-items:center;justify-content:center;gap:72px;overflow:hidden">
+    <div style="width:380px">
+      <div style="font-size:40px;font-weight:700;letter-spacing:-0.03em;line-height:1.15">Choose the folder once</div>
+      <div style="margin-top:14px;font-size:21px;line-height:1.4;${sub}">Pick a folder inside Downloads, switch with one click, and set your own shortcuts. Light and dark.</div>
+    </div>
+    <div style="display:flex;gap:28px;align-items:flex-start">${pop(frames['popup-light'])}${pop(frames['popup-dark'])}</div></body>`);
+  await page.screenshot({ path: path.join(dir, `screenshot-${i++}.png`) });
+
+  const icon = fs.readFileSync(path.join(ROOT, 'icons', 'icon.svg'), 'utf8').replace('<svg ', '<svg width="112" height="112" ');
   await page.setViewportSize({ width: 440, height: 280 });
-  await page.setContent(`<body style="margin:0;width:440px;height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#3b8bff,#0a4fb8);font-family:${font};color:#fff">
-    ${icon}<div style="margin-top:12px;font-size:30px;font-weight:700">Image Grabber</div>
-    <div style="margin-top:4px;font-size:15px;opacity:.9">Save any image with one click</div></body>`);
+  await page.setContent(`<body style="margin:0;width:440px;height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;${bg};font-family:${font}">
+    ${icon}<div style="margin-top:14px;font-size:30px;font-weight:700;letter-spacing:-0.03em">Image Grabber</div>
+    <div style="margin-top:4px;font-size:15px;${sub}">Save any image with one click</div></body>`);
   await page.screenshot({ path: path.join(dir, 'promo-small-440x280.png') });
   await browser.close();
 }

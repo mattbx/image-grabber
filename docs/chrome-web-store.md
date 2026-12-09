@@ -42,7 +42,7 @@ Pick the folder once, switch between recent folders with one click, and choose y
 Open source, no tracking, no accounts: https://github.com/mattbx/image-grabber
 
 **Images** (in `docs/store/`, regenerate with `node scripts/demo/record.js`):
-- Screenshots (1280×800): `screenshot-1.png`, `screenshot-2.png`, `screenshot-3.png`
+- Screenshots (1280×800): `screenshot-1.png` to `screenshot-4.png`
 - Small promo tile (440×280): `promo-small-440x280.png`
 - Store icon (128×128): `icons/icon128.png`
 
