@@ -81,7 +81,8 @@ npm test             # unit tests (JavaScript helpers, and the Python gallery he
 npm run test:e2e     # loads the extension into Chromium: fake forum pages, and gallery-dl via the real helper
 npm run icons        # re-render icons/*.png from icons/icon.svg
 npm run zip          # dist/image-grabber-<version>.zip
-node scripts/demo/record.js   # re-record the store images and popup shots (needs ffmpeg)
+node scripts/demo/record.js   # re-record the popup shots, store screenshot 4 and the promo tile (needs ffmpeg)
+cd video && npm run store     # re-render store screenshots 1-3 (Remotion)
 cd video && npm run render && npm run gif   # re-render docs/demo.gif and docs/demo.mp4 (Remotion)
 ```
 

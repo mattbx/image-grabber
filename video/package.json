@@ -30,7 +30,8 @@
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
     "render": "remotion render DemoVideo out/image-grabber-demo.mp4 --crf=18",
-    "gif": "ffmpeg -loglevel error -y -i out/image-grabber-demo.mp4 -vf \"fps=15,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle\" ../docs/demo.gif && cp out/image-grabber-demo.mp4 ../docs/demo.mp4"
+    "gif": "ffmpeg -loglevel error -y -i out/image-grabber-demo.mp4 -vf \"fps=15,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle\" ../docs/demo.gif && cp out/image-grabber-demo.mp4 ../docs/demo.mp4",
+    "store": "node scripts/store.mjs"
   },
   "allowScripts": {
     "esbuild": false

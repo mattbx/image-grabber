@@ -14,8 +14,18 @@ export const Browser: React.FC<{
   downloads: number; // 0 hides the downloads button
   downloadsPulse?: number; // 0..1 ring around the downloads button
   extensionActive?: number; // 0..1 pressed highlight on the toolbar icon
+  tabs?: Array<{ title: string; icon: string }>; // the last tab is the active one
+  url?: [string, string]; // host, path
   children?: React.ReactNode;
-}> = ({ page, downloads, downloadsPulse = 0, extensionActive = 0, children }) => (
+}> = ({
+  page,
+  downloads,
+  downloadsPulse = 0,
+  extensionActive = 0,
+  tabs = [{ title: "Weekend light · Photo forum", icon: "#cdb393" }],
+  url = ["forum.example", "/t/weekend-light"],
+  children,
+}) => (
   <div
     style={{
       position: "absolute",
@@ -35,24 +45,30 @@ export const Browser: React.FC<{
       <Dot />
       <Dot />
       <Dot />
-      <div
-        style={{
-          marginLeft: 22,
-          marginTop: 12,
-          height: 40,
-          width: 260,
-          borderRadius: "10px 10px 0 0",
-          background: C.bg,
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "0 14px",
-          fontSize: 14,
-          color: C.fg,
-        }}
-      >
-        <div style={{ width: 16, height: 16, borderRadius: 4, background: "#cdb393" }} />
-        Weekend light · Photo forum
+      <div style={{ marginLeft: 22, marginTop: 12, display: "flex", gap: 2 }}>
+        {tabs.map((t, i) => {
+          const active = i === tabs.length - 1;
+          return (
+            <div
+              key={i}
+              style={{
+                height: 40,
+                width: 260,
+                borderRadius: "10px 10px 0 0",
+                background: active ? C.bg : "transparent",
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "0 14px",
+                fontSize: 14,
+                color: active ? C.fg : C.muted,
+              }}
+            >
+              <div style={{ width: 16, height: 16, borderRadius: 4, background: t.icon, flex: "none" }} />
+              {t.title}
+            </div>
+          );
+        })}
       </div>
     </div>
     {/* Toolbar */}
@@ -80,7 +96,8 @@ export const Browser: React.FC<{
           color: C.muted,
         }}
       >
-        <span style={{ color: C.fg }}>forum.example</span>/t/weekend-light
+        <span style={{ color: C.fg }}>{url[0]}</span>
+        {url[1]}
       </div>
       {/* Downloads */}
       <div style={{ position: "relative", width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", opacity: downloads ? 1 : 0 }}>

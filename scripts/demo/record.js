@@ -218,31 +218,18 @@ async function main() {
   console.log(`${frame} frames -> ${out} (${Math.round(fs.statSync(out).size / 1024)} KB); saved: ${saved.join(', ')}`);
 }
 
-// Chrome Web Store images: 1280x800 screenshots with a caption, and the 440x280 promo tile.
+// Chrome Web Store images: screenshot-4 (the popup in light and dark) and the 440x280 promo tile.
 // Colours follow the popup's design (Figma "Image Grabber – UI").
 async function storeAssets(frames) {
   const dir = path.join(ROOT, 'docs', 'store');
   fs.mkdirSync(dir, { recursive: true });
-  const captions = {
-    save: ['⌘ Cmd + click an image', 'It goes straight into your folder. No menus, no Save As.'],
-    viewer: ['Works inside lightboxes and zoom viewers', 'The viewer never sees the click, so it saves instead of zooming.'],
-    open: ['⌥ Option + click to open it', 'The full-size image opens in a new tab, next to the page.'],
-  };
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const font = "-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
   const bg = 'background:#f2f2f4;color:#1d1d1f';
   const sub = 'color:#6e6e73';
   const data = (buf) => `data:image/png;base64,${buf.toString('base64')}`;
-  let i = 1;
-  for (const [name, [title, line]] of Object.entries(captions)) {
-    await page.setContent(`<body style="margin:0;width:1280px;height:800px;${bg};font-family:${font};text-align:center;overflow:hidden">
-      <div style="padding-top:44px;font-size:40px;font-weight:700;letter-spacing:-0.03em">${title}</div>
-      <div style="margin-top:8px;font-size:21px;${sub}">${line}</div>
-      <img src="${data(frames[name])}" style="margin-top:34px;width:960px;height:560px;border-radius:14px;border:1px solid #e1e1e5;box-shadow:0 20px 60px rgba(0,0,0,.12)"></body>`);
-    await page.screenshot({ path: path.join(dir, `screenshot-${i++}.png`) });
-  }
-  // Fourth: the popup in light and dark.
+  // Screenshots 1-3 are drawn in Remotion (video/: npm run store). This makes the fourth.
   const pop = (buf) => `<img src="${data(buf)}" style="width:356px;border-radius:16px;border:1px solid #e1e1e5;box-shadow:0 20px 60px rgba(0,0,0,.14)">`;
   await page.setContent(`<body style="margin:0;width:1280px;height:800px;${bg};font-family:${font};display:flex;align-items:center;justify-content:center;gap:72px;overflow:hidden">
     <div style="width:380px">
@@ -250,7 +237,7 @@ async function storeAssets(frames) {
       <div style="margin-top:14px;font-size:21px;line-height:1.4;${sub}">Pick a folder inside Downloads, switch with one click, and set your own shortcuts. Light and dark.</div>
     </div>
     <div style="display:flex;gap:28px;align-items:flex-start">${pop(frames['popup-light'])}${pop(frames['popup-dark'])}</div></body>`);
-  await page.screenshot({ path: path.join(dir, `screenshot-${i++}.png`) });
+  await page.screenshot({ path: path.join(dir, 'screenshot-4.png') });
 
   const icon = fs.readFileSync(path.join(ROOT, 'icons', 'icon.svg'), 'utf8').replace('<svg ', '<svg width="112" height="112" ');
   await page.setViewportSize({ width: 440, height: 280 });
