@@ -6,10 +6,10 @@ import { PickFolder } from "./scenes/PickFolder";
 import { SaveImages } from "./scenes/SaveImages";
 import { Outro } from "./scenes/Outro";
 
-// 75 + 150 + 215 + 100 - 2 * 15 = 510 frames
+// 50 + 150 + 215 + 70 - 2 * 15 = 455 frames
 export const DemoVideo: React.FC = () => (
   <TransitionSeries>
-    <TransitionSeries.Sequence durationInFrames={75}>
+    <TransitionSeries.Sequence durationInFrames={50}>
       <Intro />
     </TransitionSeries.Sequence>
     <TransitionSeries.Transition presentation={fade()} timing={linearTiming({ durationInFrames: 15 })} />
@@ -20,7 +20,7 @@ export const DemoVideo: React.FC = () => (
       <SaveImages />
     </TransitionSeries.Sequence>
     <TransitionSeries.Transition presentation={fade()} timing={linearTiming({ durationInFrames: 15 })} />
-    <TransitionSeries.Sequence durationInFrames={100}>
+    <TransitionSeries.Sequence durationInFrames={70}>
       <Outro />
     </TransitionSeries.Sequence>
   </TransitionSeries>

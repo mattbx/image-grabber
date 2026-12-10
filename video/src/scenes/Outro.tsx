@@ -4,13 +4,13 @@ import { C, fontFamily } from "../theme";
 import { Logo } from "../parts/Logo";
 
 const up = (f: number, from: number) =>
-  interpolate(f, [from, from + 20], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.bezier(0.16, 1, 0.3, 1) });
+  interpolate(f, [from, from + 16], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.bezier(0.16, 1, 0.3, 1) });
 
 export const Outro: React.FC = () => {
   const f = useCurrentFrame();
   const a = up(f, 0);
-  const b = up(f, 8);
-  const c = up(f, 16);
+  const b = up(f, 5);
+  const c = up(f, 10);
   return (
     <AbsoluteFill style={{ background: C.canvas, fontFamily, color: C.fg, alignItems: "center", justifyContent: "center", gap: 30 }}>
       <div style={{ opacity: a, scale: String(0.9 + 0.1 * a) }}>
