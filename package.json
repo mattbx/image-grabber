@@ -1,6 +1,6 @@
 {
   "name": "image-grabber",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "private": true,
   "description": "Chrome extension: Cmd+click an image to save it, Option+click to open it in a new tab.",
   "scripts": {

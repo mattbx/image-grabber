@@ -351,6 +351,9 @@ test('gallery feature is optional: no extra permission at install, setup steps i
   assert.equal(await popup.isVisible('#g-allow'), true);
   assert.match(await popup.textContent('#g-cmd'), new RegExp(`--extension-id ${id}$`));
   assert.equal(await popup.textContent('#g-id'), id);
+  // Unpacked (not from the store): the double-click steps show, the store-only line doesn't.
+  assert.equal(await popup.isVisible('#g-local'), true);
+  assert.equal(await popup.isVisible('#g-store'), false);
   await popup.close();
 });
 

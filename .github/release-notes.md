@@ -1,4 +1,4 @@
-First public release.
+Also on the Chrome Web Store (pending review). The gallery-dl setup now works for store installs too: the popup shows a Terminal command instead of the double-click step.
 
 
 **⌘ Cmd + click** an image to save it into a folder inside Downloads. **⌥ Option + click** to open the full-size image in a new tab.

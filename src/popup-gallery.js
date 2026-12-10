@@ -6,6 +6,11 @@
   const $ = (id) => document.getElementById(id);
   const INSTALL_URL = 'https://raw.githubusercontent.com/mattbx/image-grabber/main/helper/install.sh';
 
+  // A Chrome Web Store install has no helper folder to double-click (the store adds update_url),
+  // so it only shows the Terminal command, which downloads the installer and passes the ID itself.
+  const fromStore = 'update_url' in chrome.runtime.getManifest();
+  $('g-local').hidden = fromStore;
+  $('g-store').hidden = !fromStore;
   $('g-id').textContent = chrome.runtime.id;
   $('g-cmd').textContent = `bash -c "$(curl -fsSL ${INSTALL_URL})" install --extension-id ${chrome.runtime.id}`;
   function copyButton(button, source) {
